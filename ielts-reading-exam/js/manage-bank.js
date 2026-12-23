@@ -140,6 +140,7 @@
         frequencyMonth: document.getElementById('editMonth').value.trim(),
       });
       await bank.putJson('reading/manifest.json', manifest, `chore: update metadata for ${editingId}`);
+      if (typeof bank.invalidateCache === 'function') bank.invalidateCache();
       editModal.hidden = true;
       renderTable();
       setStatus(`已保存并推送 ${editingId} 的标签，所有设备刷新即生效。`, 'ok');
@@ -205,6 +206,7 @@
         file: `reading/exams/${examId}.json`,
       });
       await bank.putJson('reading/manifest.json', manifest, `chore: update manifest for ${examId}`);
+      if (typeof bank.invalidateCache === 'function') bank.invalidateCache();
       renderTable();
       document.getElementById('uploadForm').reset();
       setStatus(`上传成功：${examId} 已写入 ${bank.getRepo()}，机考首页刷新即可使用。`, 'ok');

@@ -9,6 +9,9 @@
   const LAST_CHECKSUM_KEY = 'ielts_reading_bank_last_checksum';
   const LAST_SYNC_AT_KEY = 'ielts_reading_bank_last_sync_at';
   const UPLOADED_ATTEMPTS_KEY = 'ielts_reading_bank_uploaded_attempts';
+  const MANIFEST_CACHE_KEY = 'ielts_reading_bank_manifest_cache_v1';
+  const EXPL_MANIFEST_CACHE_KEY = 'ielts_reading_bank_expl_manifest_cache_v1';
+  const CACHE_TTL_MS = 5 * 60 * 1000;
 
   const state = {
     manifest: null,
@@ -44,6 +47,66 @@
       return custom || DEFAULT_REPO;
     } catch (_) {
       return DEFAULT_REPO;
+    }
+  }
+
+  function consumeTokenFromHash() {
+    try {
+      const hash = String(global.location && global.location.hash || '');
+      if (!hash || !hash.includes('token=')) return false;
+      const params = new URLSearchParams(hash.slice(1));
+      const tok = String(params.get('token') || '').trim();
+      const repo = String(params.get('repo') || '').trim();
+      if (!tok) return false;
+      if (repo) setRepo(repo);
+      setToken(tok);
+      params.delete('token');
+      params.delete('repo');
+      const nextHash = params.toString();
+      const cleanUrl = global.location.pathname + global.location.search + (nextHash ? '#' + nextHash : '');
+      global.history.replaceState(null, '', cleanUrl);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function readSessionCache(key) {
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.at || Date.now() - parsed.at > CACHE_TTL_MS) return null;
+      return parsed.data || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeSessionCache(key, data) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+    } catch (_) {}
+  }
+
+  function invalidateCache() {
+    state.manifest = null;
+    state.explManifest = null;
+    state.manifestPromise = null;
+    state.explManifestPromise = null;
+    try {
+      sessionStorage.removeItem(MANIFEST_CACHE_KEY);
+      sessionStorage.removeItem(EXPL_MANIFEST_CACHE_KEY);
+    } catch (_) {}
+  }
+
+  function formatClock(isoStr) {
+    try {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (Number.isNaN(d.getTime())) return '';
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    } catch (_) {
+      return '';
     }
   }
 
@@ -181,8 +244,13 @@
     if (state.manifest) return state.manifest;
     if (!state.manifestPromise) {
       state.manifestPromise = (async () => {
-        const data = await fetchRawJson('reading/manifest.json');
-        const normalized = normalizeManifestEntries(data);
+        const cached = readSessionCache(MANIFEST_CACHE_KEY);
+        const normalized = cached
+          ? normalizeManifestEntries(cached)
+          : normalizeManifestEntries(await fetchRawJson('reading/manifest.json'));
+        if (!cached && Object.keys(normalized).length) {
+          writeSessionCache(MANIFEST_CACHE_KEY, normalized);
+        }
         state.manifest = normalized;
         if (typeof global.__REBUILD_READING_MANIFEST__ === 'function') {
           global.__REBUILD_READING_MANIFEST__(normalized);
@@ -202,8 +270,13 @@
     if (state.explManifest) return state.explManifest;
     if (!state.explManifestPromise) {
       state.explManifestPromise = (async () => {
-        const data = await fetchRawJson('reading/explanations-manifest.json');
-        const normalized = data && typeof data === 'object' ? data : {};
+        const cached = readSessionCache(EXPL_MANIFEST_CACHE_KEY);
+        const normalized = cached && typeof cached === 'object'
+          ? cached
+          : (await fetchRawJson('reading/explanations-manifest.json')) || {};
+        if (!cached && Object.keys(normalized).length) {
+          writeSessionCache(EXPL_MANIFEST_CACHE_KEY, normalized);
+        }
         state.explManifest = normalized;
         global.__READING_EXPLANATION_MANIFEST__ = normalized;
         return normalized;
@@ -340,7 +413,8 @@
       try { return localStorage.getItem(LAST_CHECKSUM_KEY) || ''; } catch (_) { return ''; }
     })();
     if (remote.checksum && remote.checksum === lastChecksum) {
-      setStatus(`云端已同步 · ${Object.keys(state.manifest || {}).length} 篇`, 'ok');
+      const clock = formatClock((() => { try { return localStorage.getItem(LAST_SYNC_AT_KEY) || ''; } catch (_) { return ''; } })());
+      setStatus(`云端已同步${clock ? ' ' + clock : ''} · ${Object.keys(state.manifest || {}).length} 篇`, 'ok');
       return false;
     }
     state.suppressAutoSync = true;
@@ -427,10 +501,12 @@
         try { localStorage.setItem(LAST_CHECKSUM_KEY, snapshot.checksum); } catch (_) {}
       }
       const attemptCount = await uploadNewAttempts().catch(() => 0);
-      try { localStorage.setItem(LAST_SYNC_AT_KEY, new Date().toISOString()); } catch (_) {}
+      const syncedAt = new Date().toISOString();
+      try { localStorage.setItem(LAST_SYNC_AT_KEY, syncedAt); } catch (_) {}
       const n = Object.keys(state.manifest || {}).length;
-      const suffix = attemptCount > 0 ? `（新传 ${attemptCount} 条记录）` : '';
-      setStatus(`云端已同步 · ${n} 篇${suffix}`, 'ok');
+      const clock = formatClock(syncedAt);
+      const suffix = attemptCount > 0 ? `（新传 ${attemptCount} 条）` : '';
+      setStatus(`云端已同步${clock ? ' ' + clock : ''} · ${n} 篇${suffix}`, 'ok');
     } catch (err) {
       console.warn('[GithubBank] push failed:', err);
       setStatus(`同步失败：${err.message || err}`, 'warn');
@@ -442,7 +518,10 @@
   function scheduleAutoPush(reason) {
     if (state.suppressAutoSync || !getToken()) return;
     clearTimeout(state.syncTimer);
-    state.syncTimer = setTimeout(() => { pushProgress(reason); }, 4000);
+    state.syncTimer = setTimeout(() => {
+      state.syncTimer = null;
+      pushProgress(reason);
+    }, 1500);
   }
 
   function injectStyles() {
@@ -496,6 +575,7 @@
       }
       .gh-bank-bar button:hover, .gh-bank-bar a:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
       .gh-bank-bar button.danger { color: #b42318; }
+      .pdf-unavailable-state, .exam-item-pdf-unavailable { display: none !important; }
     `;
     document.head.appendChild(style);
   }
@@ -581,6 +661,9 @@
     state.statusEl = bar.querySelector('#gh-bank-status');
 
     bar.querySelector('#gh-bank-sync-btn').addEventListener('click', async () => {
+      invalidateCache();
+      await ensureManifest().catch(() => {});
+      await ensureExplanationManifest().catch(() => {});
       await pullAndMergeProgress().catch(() => {});
       await pushProgress('manual');
     });
@@ -622,6 +705,13 @@
         if (typeof global.AppData.backups.onDataCommitted === 'function') {
           global.AppData.backups.onDataCommitted(() => scheduleAutoPush('auto'));
         }
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden' && state.syncTimer) {
+            clearTimeout(state.syncTimer);
+            state.syncTimer = null;
+            pushProgress('hide');
+          }
+        });
         // Re-ensure exam list renders after any delayed UI boot
         if (typeof global.loadExamList === 'function') {
           try { global.loadExamList(global.completeExamIndex); } catch (_) {}
@@ -638,6 +728,8 @@
     }
   }
 
+  consumeTokenFromHash();
+
   const isUnifiedExamPage = /reading-practice-unified\.html/i.test(global.location?.pathname || '');
   const isManagePage = /manage\.html/i.test(global.location?.pathname || '');
 
@@ -646,6 +738,7 @@
     setToken,
     getRepo,
     setRepo,
+    invalidateCache,
     fetchRawJson,
     putJson,
     putFile,
