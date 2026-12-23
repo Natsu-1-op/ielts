@@ -109,13 +109,27 @@
   }
 
   async function getFileSha(relPath) {
-    const resp = await apiFetch(relPath, { accept: 'application/vnd.github+json' });
+    const clean = String(relPath || '').replace(/^\/+|\/+$/g, '');
+    const slash = clean.lastIndexOf('/');
+    const parentDir = slash >= 0 ? clean.slice(0, slash) : '';
+    const fileName = slash >= 0 ? clean.slice(slash + 1) : clean;
+    const repo = getRepo();
+    const token = getToken();
+    const listUrl = parentDir
+      ? `https://api.github.com/repos/${repo}/contents/${encodeRepoPath(parentDir)}?ref=${DEFAULT_BRANCH}&_t=${Date.now()}`
+      : `https://api.github.com/repos/${repo}/contents?ref=${DEFAULT_BRANCH}&_t=${Date.now()}`;
+    const resp = await fetch(listUrl, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+    });
     if (resp.status === 404) return '';
     if (!resp.ok) {
       throw new Error(`读取 ${relPath} SHA 失败 (HTTP ${resp.status})`);
     }
-    const meta = await resp.json();
-    return String(meta && meta.sha ? meta.sha : '');
+    const entries = await resp.json();
+    if (!Array.isArray(entries)) return '';
+    const hit = entries.find(e => e && (e.path === clean || e.name === fileName));
+    return String(hit && hit.sha ? hit.sha : '');
   }
 
   async function putContentBase64(relPath, base64Content, message, attempt = 0) {
