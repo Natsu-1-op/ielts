@@ -161,12 +161,28 @@
     return putContentBase64(relPath, btoa(binary), message);
   }
 
+  function normalizeManifestEntries(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [id, item] of Object.entries(raw)) {
+      if (!item || typeof item !== 'object') continue;
+      const dataKey = String(item.dataKey || item.examId || id);
+      out[id] = Object.assign({}, item, {
+        examId: String(item.examId || id),
+        dataKey,
+        hasHtml: true,
+        script: item.script || `./${dataKey}.js`,
+      });
+    }
+    return out;
+  }
+
   async function ensureManifest() {
     if (state.manifest) return state.manifest;
     if (!state.manifestPromise) {
       state.manifestPromise = (async () => {
         const data = await fetchRawJson('reading/manifest.json');
-        const normalized = data && typeof data === 'object' ? data : {};
+        const normalized = normalizeManifestEntries(data);
         state.manifest = normalized;
         if (typeof global.__REBUILD_READING_MANIFEST__ === 'function') {
           global.__REBUILD_READING_MANIFEST__(normalized);
@@ -524,8 +540,8 @@
         errEl.textContent = '';
         setRepo(repoVal);
         try {
-          const manifest = await fetchRawJson('reading/manifest.json', tok);
-          if (!manifest || typeof manifest !== 'object') {
+          const manifest = normalizeManifestEntries(await fetchRawJson('reading/manifest.json', tok));
+          if (!Object.keys(manifest).length) {
             throw new Error('未找到 reading/manifest.json，请检查仓库与权限');
           }
           setToken(tok);

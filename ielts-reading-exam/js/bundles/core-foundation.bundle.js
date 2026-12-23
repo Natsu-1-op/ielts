@@ -14674,7 +14674,7 @@ globalThis.AppDiagnosticBuild = Object.freeze({"appVersion":"0.6.3.2","buildId":
         const manifest = global.__READING_EXAM_MANIFEST__;
         const examId = exam.id || exam.examId || exam.dataKey || '';
         const entry = manifest && examId ? manifest[examId] : null;
-        if (!entry || !entry.script) {
+        if (!entry || (!entry.script && !entry.file)) {
             return '';
         }
         const resolvedDataKey = entry.dataKey || entry.examId || examId;
