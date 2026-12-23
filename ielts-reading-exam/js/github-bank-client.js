@@ -1,0 +1,668 @@
+/* GitHub Private Bank Adapter for Online IELTS Reading Exam (IELTS Atlas shell) */
+(function initGithubBankClient(global) {
+  'use strict';
+
+  const DEFAULT_REPO = 'Natsu-1-op/ielts-bank';
+  const DEFAULT_BRANCH = 'main';
+  const TOKEN_KEY = 'ielts_reading_bank_token';
+  const REPO_KEY = 'ielts_reading_bank_repo';
+  const LAST_CHECKSUM_KEY = 'ielts_reading_bank_last_checksum';
+  const LAST_SYNC_AT_KEY = 'ielts_reading_bank_last_sync_at';
+  const UPLOADED_ATTEMPTS_KEY = 'ielts_reading_bank_uploaded_attempts';
+
+  const state = {
+    manifest: null,
+    explManifest: null,
+    manifestPromise: null,
+    explManifestPromise: null,
+    mediaUrlCache: new Map(),
+    examInflight: new Map(),
+    explInflight: new Map(),
+    syncing: false,
+    syncTimer: null,
+    suppressAutoSync: false,
+    barEl: null,
+    statusEl: null,
+    readyResolve: null,
+    readyPromise: null,
+  };
+
+  function getToken() {
+    try { return String(localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (_) { return ''; }
+  }
+
+  function setToken(token) {
+    try {
+      if (token) localStorage.setItem(TOKEN_KEY, String(token).trim());
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (_) {}
+  }
+
+  function getRepo() {
+    try {
+      const custom = String(localStorage.getItem(REPO_KEY) || '').trim();
+      return custom || DEFAULT_REPO;
+    } catch (_) {
+      return DEFAULT_REPO;
+    }
+  }
+
+  function setRepo(repo) {
+    try {
+      const clean = String(repo || '').trim() || DEFAULT_REPO;
+      localStorage.setItem(REPO_KEY, clean);
+    } catch (_) {}
+  }
+
+  function encodeRepoPath(relPath) {
+    return String(relPath || '')
+      .split('/')
+      .filter(Boolean)
+      .map(seg => encodeURIComponent(seg))
+      .join('/');
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  async function apiFetch(relPath, options = {}, tokenOverride = '') {
+    const token = tokenOverride || getToken();
+    if (!token) throw new Error('未登录：缺少 GitHub 访问令牌');
+    const repo = getRepo();
+    const method = options.method || 'GET';
+    const isRead = method === 'GET';
+    const url = `https://api.github.com/repos/${repo}/contents/${encodeRepoPath(relPath)}${isRead ? `?ref=${DEFAULT_BRANCH}&_t=${Date.now()}` : ''}`;
+    const headers = Object.assign({
+      'Authorization': `Bearer ${token}`,
+      'Accept': options.accept || 'application/vnd.github.raw+json',
+    }, options.headers || {});
+    const resp = await fetch(url, {
+      method,
+      headers,
+      body: options.body,
+      cache: 'no-store',
+    });
+    return resp;
+  }
+
+  async function fetchRawJson(relPath, tokenOverride = '') {
+    const resp = await apiFetch(relPath, { accept: 'application/vnd.github.raw+json' }, tokenOverride);
+    if (resp.status === 404) return null;
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      throw new Error(`读取 ${relPath} 失败 (HTTP ${resp.status})${errText ? ': ' + errText.slice(0, 120) : ''}`);
+    }
+    return resp.json();
+  }
+
+  async function fetchRawBlobUrl(relPath) {
+    if (state.mediaUrlCache.has(relPath)) return state.mediaUrlCache.get(relPath);
+    const resp = await apiFetch(relPath, { accept: 'application/vnd.github.raw+json' });
+    if (!resp.ok) return '';
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    state.mediaUrlCache.set(relPath, url);
+    return url;
+  }
+
+  async function getFileSha(relPath) {
+    const resp = await apiFetch(relPath, { accept: 'application/vnd.github+json' });
+    if (resp.status === 404) return '';
+    if (!resp.ok) {
+      throw new Error(`读取 ${relPath} SHA 失败 (HTTP ${resp.status})`);
+    }
+    const meta = await resp.json();
+    return String(meta && meta.sha ? meta.sha : '');
+  }
+
+  async function putContentBase64(relPath, base64Content, message, attempt = 0) {
+    const sha = await getFileSha(relPath);
+    const payload = {
+      message: message || `chore: update ${relPath}`,
+      content: base64Content,
+      branch: DEFAULT_BRANCH,
+    };
+    if (sha) payload.sha = sha;
+    const resp = await apiFetch(relPath, {
+      method: 'PUT',
+      accept: 'application/vnd.github+json',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (resp.status === 409 && attempt < 1) {
+      return putContentBase64(relPath, base64Content, message, attempt + 1);
+    }
+    if (!resp.ok) {
+      const err = await resp.text().catch(() => '');
+      throw new Error(`写入 ${relPath} 失败 (HTTP ${resp.status})${err ? ': ' + err.slice(0, 160) : ''}`);
+    }
+    return resp.json();
+  }
+
+  async function putJson(relPath, data, message) {
+    const jsonText = JSON.stringify(data, null, 2) + '\n';
+    return putContentBase64(relPath, utf8ToBase64(jsonText), message);
+  }
+
+  async function putFile(relPath, file, message) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < buf.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, buf.subarray(i, i + chunk));
+    }
+    return putContentBase64(relPath, btoa(binary), message);
+  }
+
+  async function ensureManifest() {
+    if (state.manifest) return state.manifest;
+    if (!state.manifestPromise) {
+      state.manifestPromise = (async () => {
+        const data = await fetchRawJson('reading/manifest.json');
+        const normalized = data && typeof data === 'object' ? data : {};
+        state.manifest = normalized;
+        if (typeof global.__REBUILD_READING_MANIFEST__ === 'function') {
+          global.__REBUILD_READING_MANIFEST__(normalized);
+        } else {
+          global.__READING_EXAM_MANIFEST__ = normalized;
+        }
+        return normalized;
+      })().catch(err => {
+        state.manifestPromise = null;
+        throw err;
+      });
+    }
+    return state.manifestPromise;
+  }
+
+  async function ensureExplanationManifest() {
+    if (state.explManifest) return state.explManifest;
+    if (!state.explManifestPromise) {
+      state.explManifestPromise = (async () => {
+        const data = await fetchRawJson('reading/explanations-manifest.json');
+        const normalized = data && typeof data === 'object' ? data : {};
+        state.explManifest = normalized;
+        global.__READING_EXPLANATION_MANIFEST__ = normalized;
+        return normalized;
+      })().catch(err => {
+        state.explManifestPromise = null;
+        throw err;
+      });
+    }
+    return state.explManifestPromise;
+  }
+
+  async function rewriteMediaUrlsInHtml(html) {
+    if (!html || typeof html !== 'string' || !html.includes('media/')) return html;
+    const matches = Array.from(new Set(html.match(/media\/[A-Za-z0-9._-]+/g) || []));
+    if (!matches.length) return html;
+    let out = html;
+    for (const rel of matches) {
+      const blobUrl = await fetchRawBlobUrl(`reading/${rel}`).catch(() => '');
+      if (blobUrl) {
+        out = out.split(`"${rel}"`).join(`"${blobUrl}"`).split(`'${rel}'`).join(`'${blobUrl}'`);
+      }
+    }
+    return out;
+  }
+
+  async function rewriteExamMedia(dataset) {
+    if (!dataset || typeof dataset !== 'object') return dataset;
+    const clone = JSON.parse(JSON.stringify(dataset));
+    if (clone.passage && Array.isArray(clone.passage.blocks)) {
+      for (const blk of clone.passage.blocks) {
+        if (blk && typeof blk.html === 'string') {
+          blk.html = await rewriteMediaUrlsInHtml(blk.html);
+        }
+      }
+    }
+    if (Array.isArray(clone.questionGroups)) {
+      for (const grp of clone.questionGroups) {
+        if (grp && typeof grp.bodyHtml === 'string') {
+          grp.bodyHtml = await rewriteMediaUrlsInHtml(grp.bodyHtml);
+        }
+        if (grp && typeof grp.leadHtml === 'string') {
+          grp.leadHtml = await rewriteMediaUrlsInHtml(grp.leadHtml);
+        }
+      }
+    }
+    return clone;
+  }
+
+  async function ensureExamDataset(dataKey) {
+    const key = String(dataKey || '').trim();
+    if (!key) throw new Error('reading_exam_key_missing');
+    const registry = global.__READING_EXAM_DATA__;
+    if (registry && typeof registry.has === 'function' && registry.has(key)) {
+      return registry.get(key);
+    }
+    if (state.examInflight.has(key)) return state.examInflight.get(key);
+    const p = (async () => {
+      const manifest = await ensureManifest();
+      const entry = manifest[key];
+      const filePath = (entry && entry.file) || `reading/exams/${key}.json`;
+      const raw = await fetchRawJson(filePath);
+      if (!raw) throw new Error(`reading_exam_dataset_missing:${key}`);
+      const ready = await rewriteExamMedia(raw);
+      if (registry && typeof registry.register === 'function') {
+        registry.register(key, ready);
+      }
+      return ready;
+    })().finally(() => {
+      state.examInflight.delete(key);
+    });
+    state.examInflight.set(key, p);
+    return p;
+  }
+
+  async function ensureExplanation(examId) {
+    const key = String(examId || '').trim();
+    if (!key) return null;
+    const registry = global.__READING_EXPLANATION_DATA__;
+    if (registry && typeof registry.has === 'function' && registry.has(key)) {
+      return registry.get(key);
+    }
+    if (state.explInflight.has(key)) return state.explInflight.get(key);
+    const p = (async () => {
+      const manifest = await ensureExplanationManifest().catch(() => ({}));
+      const entry = manifest[key] || Object.values(manifest).find(e => e && (e.examId === key || e.dataKey === key));
+      const dataKey = (entry && entry.dataKey) || key;
+      if (registry && typeof registry.has === 'function' && registry.has(dataKey)) {
+        return registry.get(dataKey);
+      }
+      const filePath = (entry && entry.file) || `reading/explanations/${dataKey}.json`;
+      const raw = await fetchRawJson(filePath).catch(() => null);
+      if (!raw) return null;
+      if (registry && typeof registry.register === 'function') {
+        registry.register(dataKey, raw);
+      }
+      return raw;
+    })().finally(() => {
+      state.explInflight.delete(key);
+    });
+    state.explInflight.set(key, p);
+    return p;
+  }
+
+  function getUploadedAttemptsSet() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(UPLOADED_ATTEMPTS_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveUploadedAttemptsSet(set) {
+    try {
+      localStorage.setItem(UPLOADED_ATTEMPTS_KEY, JSON.stringify(Array.from(set).slice(-1000)));
+    } catch (_) {}
+  }
+
+  function setStatus(text, tone = '') {
+    if (!state.statusEl) return;
+    state.statusEl.textContent = text;
+    state.statusEl.dataset.tone = tone;
+  }
+
+  async function pullAndMergeProgress() {
+    if (!global.AppData || !global.AppData.backups) return false;
+    setStatus('正在拉取云端进度…', 'busy');
+    const remote = await fetchRawJson('reading/progress/appdata-backup.json');
+    if (!remote || !remote.data) {
+      setStatus(`云端已连接 · ${Object.keys(state.manifest || {}).length} 篇`, 'ok');
+      return false;
+    }
+    const lastChecksum = (() => {
+      try { return localStorage.getItem(LAST_CHECKSUM_KEY) || ''; } catch (_) { return ''; }
+    })();
+    if (remote.checksum && remote.checksum === lastChecksum) {
+      setStatus(`云端已同步 · ${Object.keys(state.manifest || {}).length} 篇`, 'ok');
+      return false;
+    }
+    state.suppressAutoSync = true;
+    try {
+      const preview = await global.AppData.backups.previewImport(remote.data, { practiceMode: 'merge' });
+      const res = await global.AppData.backups.commitImport(preview.id, {
+        operationId: `gh_pull_${Date.now()}`,
+        confirmDestructive: preview.destructive === true,
+      });
+      if (res && res.committed) {
+        if (remote.checksum) {
+          try { localStorage.setItem(LAST_CHECKSUM_KEY, remote.checksum); } catch (_) {}
+        }
+        try { localStorage.setItem(LAST_SYNC_AT_KEY, new Date().toISOString()); } catch (_) {}
+        setStatus(`已合并云端进度 · ${Object.keys(state.manifest || {}).length} 篇`, 'ok');
+        return true;
+      }
+    } catch (err) {
+      console.warn('[GithubBank] pull merge failed:', err);
+      setStatus('合并云端进度失败，保留本机数据', 'warn');
+    } finally {
+      setTimeout(() => { state.suppressAutoSync = false; }, 1500);
+    }
+    return false;
+  }
+
+  function safeFilenamePart(str) {
+    return String(str || 'exam').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'exam';
+  }
+
+  async function uploadNewAttempts() {
+    if (!global.AppData || !global.AppData.practice) return 0;
+    let records = [];
+    try {
+      if (typeof global.AppData.practice.list === 'function') {
+        const res = await global.AppData.practice.list({ projection: 'full' }).catch(() => null);
+        records = Array.isArray(res) ? res : (Array.isArray(res && res.records) ? res.records : []);
+        if (!records.length) {
+          const light = await global.AppData.practice.list({ projection: 'light' }).catch(() => null);
+          records = Array.isArray(light) ? light : (Array.isArray(light && light.records) ? light.records : []);
+        }
+      }
+    } catch (_) {}
+    if (!records.length) return 0;
+    const uploaded = getUploadedAttemptsSet();
+    let count = 0;
+    for (const rec of records) {
+      const id = String(rec && (rec.id || rec.recordId || rec.sessionId) || '').trim();
+      if (!id || uploaded.has(id)) continue;
+      const tsRaw = rec.timestamp || rec.completedAt || rec.date || new Date().toISOString();
+      const d = new Date(tsRaw);
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = Number.isNaN(d.getTime())
+        ? `${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`
+        : `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}-${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
+      const examId = safeFilenamePart(rec.examId || rec.passageId || 'reading');
+      const shortId = safeFilenamePart(id).slice(-8);
+      const relPath = `reading/attempts/${stamp}_${examId}_${shortId}.json`;
+      await putJson(relPath, rec, `study: reading attempt ${examId} (${stamp})`);
+      uploaded.add(id);
+      saveUploadedAttemptsSet(uploaded);
+      count += 1;
+    }
+    return count;
+  }
+
+  async function pushProgress(reason = 'manual') {
+    if (state.syncing || !getToken() || !global.AppData || !global.AppData.backups) return;
+    state.syncing = true;
+    setStatus('正在同步到 GitHub…', 'busy');
+    try {
+      const snapshot = await global.AppData.backups.export();
+      const lastChecksum = (() => {
+        try { return localStorage.getItem(LAST_CHECKSUM_KEY) || ''; } catch (_) { return ''; }
+      })();
+      if (snapshot && snapshot.checksum && snapshot.checksum !== lastChecksum) {
+        const envelope = {
+          updatedAt: new Date().toISOString(),
+          reason,
+          checksum: snapshot.checksum,
+          data: snapshot,
+        };
+        await putJson('reading/progress/appdata-backup.json', envelope, `sync: reading progress (${reason})`);
+        try { localStorage.setItem(LAST_CHECKSUM_KEY, snapshot.checksum); } catch (_) {}
+      }
+      const attemptCount = await uploadNewAttempts().catch(() => 0);
+      try { localStorage.setItem(LAST_SYNC_AT_KEY, new Date().toISOString()); } catch (_) {}
+      const n = Object.keys(state.manifest || {}).length;
+      const suffix = attemptCount > 0 ? `（新传 ${attemptCount} 条记录）` : '';
+      setStatus(`云端已同步 · ${n} 篇${suffix}`, 'ok');
+    } catch (err) {
+      console.warn('[GithubBank] push failed:', err);
+      setStatus(`同步失败：${err.message || err}`, 'warn');
+    } finally {
+      state.syncing = false;
+    }
+  }
+
+  function scheduleAutoPush(reason) {
+    if (state.suppressAutoSync || !getToken()) return;
+    clearTimeout(state.syncTimer);
+    state.syncTimer = setTimeout(() => { pushProgress(reason); }, 4000);
+  }
+
+  function injectStyles() {
+    if (document.getElementById('gh-bank-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'gh-bank-styles';
+    style.textContent = `
+      .gh-bank-overlay {
+        position: fixed; inset: 0; z-index: 99999;
+        background: rgba(244, 246, 249, 0.96);
+        backdrop-filter: blur(8px);
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .gh-bank-card {
+        width: 100%; max-width: 440px; background: #fff;
+        border: 1px solid #d8dee8; border-radius: 14px;
+        padding: 28px 26px; box-shadow: 0 18px 48px rgba(16, 24, 40, .12);
+        color: #182230;
+      }
+      .gh-bank-card h2 { margin: 0 0 8px; font-size: 20px; }
+      .gh-bank-card p { margin: 0 0 14px; font-size: 13px; color: #526071; line-height: 1.55; }
+      .gh-bank-card label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 6px; color: #344054; }
+      .gh-bank-card input {
+        width: 100%; box-sizing: border-box; padding: 10px 12px;
+        border: 1px solid #cfd6e0; border-radius: 8px; font-size: 14px; outline: none;
+      }
+      .gh-bank-card input:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.12); }
+      .gh-bank-btn {
+        margin-top: 16px; width: 100%; padding: 11px 16px; border: 0; border-radius: 9px;
+        background: #1d4ed8; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+      }
+      .gh-bank-btn:disabled { opacity: .6; cursor: not-allowed; }
+      .gh-bank-err { margin-top: 10px; font-size: 12px; color: #b42318; min-height: 16px; }
+      .gh-bank-bar {
+        position: fixed; right: 16px; bottom: 16px; z-index: 9990;
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        background: rgba(255,255,255,.94); backdrop-filter: blur(8px);
+        border: 1px solid #cfd6e0; border-radius: 999px;
+        padding: 6px 12px; box-shadow: 0 8px 24px rgba(16,24,40,.12);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 12px; color: #182230;
+      }
+      .gh-bank-status[data-tone="ok"] { color: #15803d; font-weight: 600; }
+      .gh-bank-status[data-tone="busy"] { color: #1d4ed8; }
+      .gh-bank-status[data-tone="warn"] { color: #b42318; font-weight: 600; }
+      .gh-bank-bar button, .gh-bank-bar a {
+        border: 1px solid #d8dee8; background: #f8fafc; color: #344054;
+        border-radius: 999px; padding: 4px 10px; font-size: 12px;
+        text-decoration: none; cursor: pointer; line-height: 1.3;
+      }
+      .gh-bank-bar button:hover, .gh-bank-bar a:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+      .gh-bank-bar button.danger { color: #b42318; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function showLoginModal(isExamSubpage = false) {
+    injectStyles();
+    return new Promise(resolve => {
+      const existing = document.getElementById('gh-bank-login');
+      if (existing) existing.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'gh-bank-login';
+      overlay.className = 'gh-bank-overlay';
+      overlay.innerHTML = `
+        <div class="gh-bank-card">
+          <h2>雅思阅读机考 · 私有题库登录</h2>
+          <p>公开站点不含任何题目。请输入仅授权 <code>${getRepo()}</code>（<code>Contents: Read and write</code>）的 GitHub Fine-grained Token；登录一次本机长期免登。</p>
+          <label for="gh-bank-repo-input">题库仓库</label>
+          <input id="gh-bank-repo-input" type="text" value="${getRepo()}" autocomplete="off">
+          <label for="gh-bank-token-input">GitHub Token</label>
+          <input id="gh-bank-token-input" type="password" placeholder="github_pat_..." autocomplete="off">
+          <button id="gh-bank-submit" class="gh-bank-btn" type="button">验证并进入</button>
+          <div id="gh-bank-err" class="gh-bank-err"></div>
+          ${isExamSubpage ? '<p style="margin-top:10px"><a href="../../../" style="color:#1d4ed8;font-size:12px;">← 返回阅读机考首页</a></p>' : ''}
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const repoInput = overlay.querySelector('#gh-bank-repo-input');
+      const tokenInput = overlay.querySelector('#gh-bank-token-input');
+      const btn = overlay.querySelector('#gh-bank-submit');
+      const errEl = overlay.querySelector('#gh-bank-err');
+      tokenInput.focus();
+
+      async function verify() {
+        const repoVal = repoInput.value.trim() || DEFAULT_REPO;
+        const tok = tokenInput.value.trim();
+        if (!tok) {
+          errEl.textContent = '请粘贴 GitHub Token';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '验证中…';
+        errEl.textContent = '';
+        setRepo(repoVal);
+        try {
+          const manifest = await fetchRawJson('reading/manifest.json', tok);
+          if (!manifest || typeof manifest !== 'object') {
+            throw new Error('未找到 reading/manifest.json，请检查仓库与权限');
+          }
+          setToken(tok);
+          state.manifest = manifest;
+          state.manifestPromise = Promise.resolve(manifest);
+          overlay.remove();
+          resolve(manifest);
+        } catch (err) {
+          errEl.textContent = err && err.message ? err.message : '验证失败，请检查 Token 权限';
+          btn.disabled = false;
+          btn.textContent = '验证并进入';
+        }
+      }
+
+      btn.addEventListener('click', verify);
+      tokenInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') verify();
+      });
+    });
+  }
+
+  function mountSyncBar() {
+    if (document.getElementById('gh-bank-bar')) return;
+    injectStyles();
+    const bar = document.createElement('div');
+    bar.id = 'gh-bank-bar';
+    bar.className = 'gh-bank-bar';
+    bar.innerHTML = `
+      <span class="gh-bank-status" id="gh-bank-status">正在连接…</span>
+      <button type="button" id="gh-bank-sync-btn">同步进度</button>
+      <a href="./manage.html">题库管理</a>
+      <a href="../">雅思总览</a>
+      <button type="button" class="danger" id="gh-bank-logout-btn">退出</button>
+    `;
+    document.body.appendChild(bar);
+    state.barEl = bar;
+    state.statusEl = bar.querySelector('#gh-bank-status');
+
+    bar.querySelector('#gh-bank-sync-btn').addEventListener('click', async () => {
+      await pullAndMergeProgress().catch(() => {});
+      await pushProgress('manual');
+    });
+    bar.querySelector('#gh-bank-logout-btn').addEventListener('click', () => {
+      if (!confirm('确认清除本机保存的 GitHub Token 并退出登录？（本地未同步记录不会删除）')) return;
+      setToken('');
+      location.reload();
+    });
+  }
+
+  async function bootMainPage() {
+    mountSyncBar();
+    if (!getToken()) {
+      setStatus('等待登录', 'warn');
+      await showLoginModal(false);
+    }
+    setStatus('正在加载题库目录…', 'busy');
+    try {
+      const manifest = await ensureManifest();
+      await ensureExplanationManifest().catch(() => ({}));
+      if (typeof global.__REBUILD_READING_MANIFEST__ === 'function') {
+        global.__REBUILD_READING_MANIFEST__(manifest);
+      }
+      setStatus(`云端已连接 · ${Object.keys(manifest).length} 篇`, 'ok');
+
+      // Wait briefly for AppData to become ready before syncing progress
+      const waitAppData = async () => {
+        for (let i = 0; i < 40; i++) {
+          if (global.AppData && global.AppData.backups) {
+            if (global.AppData.ready) await global.AppData.ready.catch(() => {});
+            return true;
+          }
+          await new Promise(r => setTimeout(r, 250));
+        }
+        return false;
+      };
+      if (await waitAppData()) {
+        await pullAndMergeProgress().catch(() => {});
+        if (typeof global.AppData.backups.onDataCommitted === 'function') {
+          global.AppData.backups.onDataCommitted(() => scheduleAutoPush('auto'));
+        }
+        // Re-ensure exam list renders after any delayed UI boot
+        if (typeof global.loadExamList === 'function') {
+          try { global.loadExamList(global.completeExamIndex); } catch (_) {}
+        }
+      }
+    } catch (err) {
+      console.error('[GithubBank] boot failed:', err);
+      setStatus(`加载失败：${err.message || err}`, 'warn');
+      if (String(err.message || '').includes('401')) {
+        setToken('');
+        await showLoginModal(false);
+        location.reload();
+      }
+    }
+  }
+
+  const isUnifiedExamPage = /reading-practice-unified\.html/i.test(global.location?.pathname || '');
+  const isManagePage = /manage\.html/i.test(global.location?.pathname || '');
+
+  global.__GITHUB_BANK__ = {
+    getToken,
+    setToken,
+    getRepo,
+    setRepo,
+    fetchRawJson,
+    putJson,
+    putFile,
+    ensureManifest,
+    ensureExplanationManifest,
+    ensureExamDataset,
+    ensureExplanation,
+    pushProgress,
+    pullAndMergeProgress,
+    showLoginModal,
+    isAuthenticated: () => Boolean(getToken()),
+  };
+
+  if (isManagePage) {
+    // manage-bank.js controls its own UI
+    return;
+  }
+
+  if (isUnifiedExamPage) {
+    if (!getToken()) {
+      const promptLogin = () => showLoginModal(true).then(() => location.reload());
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', promptLogin, { once: true });
+      } else {
+        promptLogin();
+      }
+    }
+    return;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootMainPage, { once: true });
+  } else {
+    bootMainPage();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

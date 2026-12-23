@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>阅读机考 · 题库管理</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #fff; --line: #d8dee8; --ink: #182230;
+      --muted: #526071; --blue: #1d4ed8; --blue-soft: #eff6ff; --green: #15803d; --red: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+    header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 18px; }
+    .nav { display: flex; gap: 8px; }
+    .nav a, button { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 7px 12px; font-size: 13px; text-decoration: none; cursor: pointer; }
+    .nav a:hover, button:hover { background: var(--blue-soft); border-color: #93c5fd; color: var(--blue); }
+    button.primary { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 600; }
+    button.primary:hover { background: #1e40af; color: #fff; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    main { max-width: 1100px; margin: 20px auto; padding: 0 16px 48px; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(16,24,40,.04); }
+    .card h2 { margin: 0 0 12px; font-size: 16px; }
+    .status { font-size: 13px; color: var(--muted); margin: 0; }
+    .status[data-tone="ok"] { color: var(--green); font-weight: 600; }
+    .status[data-tone="err"] { color: var(--red); font-weight: 600; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    input, select, textarea { font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+    textarea { width: 100%; min-height: 96px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: #344054; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #edf0f3; vertical-align: middle; }
+    th { font-size: 12px; color: var(--muted); background: #f8fafc; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #edf2f7; color: #344054; }
+    .pill.high { background: #fee2e2; color: #b91c1c; }
+    .pill.medium { background: #fef3c7; color: #92400e; }
+    .pill.low { background: #e0f2fe; color: #0369a1; }
+    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border: 1px solid #edf0f3; border-radius: 8px; }
+    .modal { position: fixed; inset: 0; background: rgba(16,24,40,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal[hidden] { display: none; }
+    .modal-body { width: 100%; max-width: 480px; background: #fff; border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+    .row-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>阅读机考 · 题库管理</h1>
+    <div class="nav">
+      <a href="./">← 返回机考首页</a>
+      <a href="../">雅思总览</a>
+      <button type="button" id="refreshBtn">刷新云端目录</button>
+    </div>
+  </header>
+  <main>
+    <section class="card">
+      <p class="status" id="status">正在连接私有题库…</p>
+    </section>
+
+    <section class="card">
+      <h2>新增 / 更新单篇阅读</h2>
+      <form id="uploadForm">
+        <div class="grid">
+          <label>题目文件（.json 或 .js）<input type="file" id="examFile" accept=".json,.js"></label>
+          <label>解析文件（可选，.json 或 .js）<input type="file" id="explFile" accept=".json,.js"></label>
+          <label>配图文件（可选，可多选）<input type="file" id="mediaFiles" multiple accept="image/*"></label>
+          <label>频次标签
+            <select id="uploadFreq">
+              <option value="高频">高频</option>
+              <option value="中频">中频</option>
+              <option value="低频">低频</option>
+            </select>
+          </label>
+          <label>月份标签（如 2027-01）<input type="text" id="uploadMonth" placeholder="2027-01"></label>
+          <label>自定义题目 ID（可选，默认读文件）<input type="text" id="uploadId" placeholder="例如 p1-high-255"></label>
+        </div>
+        <label style="margin-top:10px">或直接粘贴题目 JSON / JS（有选择文件时优先使用文件）
+          <textarea id="examText" placeholder='{"schemaVersion":"ReadingExamSourceV1","examId":"...","meta":{...},"passage":{...},"questionGroups":[...]}'></textarea>
+        </label>
+        <div class="row-actions">
+          <button type="submit" class="primary" id="uploadBtn">上传并更新目录</button>
+        </div>
+        <p class="hint">批量导入上百篇新题请使用私有仓库的 <code>tools/import_reading.py --add &lt;目录&gt;</code>，推送后刷新本页即可看到。</p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>当前题库列表（<span id="countLabel">0</span> 篇）</h2>
+      <div class="filters">
+        <input type="search" id="searchInput" placeholder="搜索 ID / 标题">
+        <select id="catFilter">
+          <option value="">全部篇目</option>
+          <option value="P1">P1</option>
+          <option value="P2">P2</option>
+          <option value="P3">P3</option>
+        </select>
+        <select id="freqFilter">
+          <option value="">全部频次</option>
+          <option value="高频">高频</option>
+          <option value="中频">中频</option>
+          <option value="低频">低频</option>
+        </select>
+        <input type="text" id="monthFilter" placeholder="按月份筛选 (如 2026-12)" style="width:180px">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>标题</th>
+              <th>篇目</th>
+              <th>频次</th>
+              <th>月份</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="examTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="editModal" hidden>
+    <form class="modal-body" id="editForm">
+      <h2 style="margin:0;font-size:16px">编辑标签：<span id="editIdLabel"></span></h2>
+      <label>标题<input type="text" id="editTitle" required></label>
+      <label>篇目
+        <select id="editCat">
+          <option value="P1">P1</option>
+          <option value="P2">P2</option>
+          <option value="P3">P3</option>
+        </select>
+      </label>
+      <label>频次
+        <select id="editFreq">
+          <option value="高频">高频</option>
+          <option value="中频">中频</option>
+          <option value="低频">低频</option>
+        </select>
+      </label>
+      <label>月份标签<input type="text" id="editMonth" placeholder="如 2027-01"></label>
+      <div class="row-actions">
+        <button type="button" id="cancelEditBtn">取消</button>
+        <button type="submit" class="primary" id="saveEditBtn">保存并推送</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="js/github-bank-client.js?v=1"></script>
+  <script src="js/manage-bank.js?v=1"></script>
+</body>
+</html>
