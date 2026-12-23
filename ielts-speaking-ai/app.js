@@ -20,6 +20,7 @@
   const TTS_VOICE_KEY = 'ielts_speaking_tts_voice';
   const HIST_KEY = 'ielts_speaking_v2_history';
   const WEAK_KEY = 'ielts_speaking_v2_weakpoints';
+  const WEAK_TS_KEY = 'ielts_speaking_v2_weakpoints_ts';
   const PRACTICED_KEY = 'ielts_speaking_v2_practiced';
   const SET_KEY = 'ielts_speaking_v2_set';
   const DRAFT_KEY = 'ielts_speaking_v2_draft';
@@ -1737,6 +1738,7 @@
     renderSummary(st, report);
     showView('summary');
     setPhase('idle');
+    syncSpeakingAfterRound(s, report).catch(() => {});
   }
 
   function updateWeakpoints() {
@@ -1755,6 +1757,7 @@
     });
     state.warmupPoints = merged.slice(0, MAX_WEAK);
     store.set(WEAK_KEY, state.warmupPoints);
+    store.set(WEAK_TS_KEY, Date.now());
     renderWarmup();
   }
 
@@ -2084,9 +2087,35 @@
       if (!lines.length) { toast('至少写一条，例如 enjoy -> enjoy。', 'error'); return; }
       state.warmupPoints = lines.map(t => ({ text: t, tag: 'S1' }));
       store.set(WEAK_KEY, state.warmupPoints);
+      store.set(WEAK_TS_KEY, Date.now());
       renderWarmup();
-      toast('已更新本机旧错。');
+      toast('已更新旧错，正在同步云端…');
+      pushSpeakingState('update warmup').catch(() => {});
     };
+
+    const syncBtn = $('btn-cloud-sync');
+    if (syncBtn) {
+      syncBtn.onclick = async () => {
+        const bank = window.IeltsBank;
+        if (!bank) return;
+        if (!bank.isAuthenticated()) {
+          const ok = await bank.showLoginDialog();
+          if (!ok) return;
+        }
+        syncBtn.disabled = true;
+        syncBtn.textContent = '同步中…';
+        try {
+          await pullSpeakingState();
+          await pushSpeakingState('manual sync');
+          toast('口语旧错、已练标记与历史已同步 ✓');
+        } catch (err) {
+          toast('云同步失败：' + (err && err.message ? err.message : err), 'error');
+        } finally {
+          syncBtn.disabled = false;
+          updateCloudSyncButton();
+        }
+      };
+    }
 
     // 设置
     $('select-model').onchange = () => {
@@ -2219,6 +2248,107 @@
     }
   }
 
+  /* ---------------- GitHub 私有库同步 ---------------- */
+  function updateCloudSyncButton() {
+    const btn = $('btn-cloud-sync');
+    if (!btn) return;
+    const on = Boolean(window.IeltsBank && window.IeltsBank.isAuthenticated());
+    btn.textContent = on ? '云同步 ✓' : '云同步';
+  }
+
+  function mergePracticedMaps(localMap, remoteMap) {
+    const merged = {};
+    [localMap, remoteMap].forEach(src => {
+      if (!src || typeof src !== 'object') return;
+      Object.entries(src).forEach(([k, v]) => {
+        if (!merged[k]) merged[k] = {};
+        if (v && typeof v === 'object') {
+          Object.entries(v).forEach(([mode, val]) => {
+            if (val) merged[k][mode] = merged[k][mode] || val;
+          });
+        }
+      });
+    });
+    return merged;
+  }
+
+  function mergeHistoryLists(localList, remoteList) {
+    const byTs = new Map();
+    [...(Array.isArray(localList) ? localList : []), ...(Array.isArray(remoteList) ? remoteList : [])].forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const key = String(item.ts || '') + '|' + String(item.label || '');
+      if (!byTs.has(key)) byTs.set(key, item);
+    });
+    return Array.from(byTs.values())
+      .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))
+      .slice(0, MAX_HISTORY);
+  }
+
+  async function pullSpeakingState() {
+    const bank = window.IeltsBank;
+    if (!bank || !bank.isAuthenticated()) return false;
+    const remote = await bank.fetchJson('speaking/state.json');
+    if (!remote || typeof remote !== 'object') return false;
+
+    const mergedPracticed = mergePracticedMaps(store.get(PRACTICED_KEY, {}), remote.practiced || {});
+    store.set(PRACTICED_KEY, mergedPracticed);
+
+    const mergedHistory = mergeHistoryLists(store.get(HIST_KEY, []), remote.history || []);
+    store.set(HIST_KEY, mergedHistory);
+
+    const localWeak = store.get(WEAK_KEY, []);
+    const localWeakTs = Number(store.get(WEAK_TS_KEY, 0)) || 0;
+    const remoteWeak = Array.isArray(remote.weakpoints) ? remote.weakpoints : [];
+    const remoteWeakTs = Number(remote.weakpointsUpdatedAt || remote.updatedAt || 0) || 0;
+    if (remoteWeak.length && (!Array.isArray(localWeak) || !localWeak.length || remoteWeakTs >= localWeakTs)) {
+      state.warmupPoints = remoteWeak.slice(0, MAX_WEAK).map(x => ({ text: String(x.text || ''), tag: x.tag || 'S1' })).filter(x => x.text);
+      store.set(WEAK_KEY, state.warmupPoints);
+      store.set(WEAK_TS_KEY, remoteWeakTs || Date.now());
+    }
+
+    renderWarmup();
+    if (state.set && state.set.id && state.set.id !== 'CUSTOM') {
+      try { applySet(state.set.id); } catch (_) {}
+    }
+    return true;
+  }
+
+  async function pushSpeakingState(reason = 'auto') {
+    const bank = window.IeltsBank;
+    if (!bank || !bank.isAuthenticated()) return false;
+    const payload = {
+      version: 1,
+      updatedAt: Date.now(),
+      updatedAtIso: new Date().toISOString(),
+      weakpointsUpdatedAt: Number(store.get(WEAK_TS_KEY, Date.now())) || Date.now(),
+      weakpoints: Array.isArray(state.warmupPoints) ? state.warmupPoints : store.get(WEAK_KEY, []),
+      practiced: store.get(PRACTICED_KEY, {}),
+      history: (Array.isArray(store.get(HIST_KEY, [])) ? store.get(HIST_KEY, []) : []).slice(0, MAX_HISTORY),
+    };
+    await bank.putJson('speaking/state.json', payload, `sync: speaking state (${reason})`);
+    return true;
+  }
+
+  async function syncSpeakingAfterRound(sessionObj, reportText) {
+    const bank = window.IeltsBank;
+    if (!bank || !bank.isAuthenticated()) return;
+    try {
+      await pullSpeakingState().catch(() => {});
+      await pushSpeakingState('finish round');
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+      const safeSet = String((sessionObj && sessionObj.setId) || 'custom').replace(/[^A-Za-z0-9_-]+/g, '-');
+      const safeMode = String((sessionObj && sessionObj.mode) || 'p1').replace(/[^A-Za-z0-9_-]+/g, '-');
+      const relPath = `speaking/reports/${stamp}_${safeSet}_${safeMode}.md`;
+      const md = `# 口语练习战报 (${stamp})\n\n${reportText}\n`;
+      await bank.putText(relPath, md, `study: speaking report ${safeSet} ${safeMode}`);
+      toast('5 行战报与旧错已自动同步到云端 ✓');
+    } catch (err) {
+      console.warn('[SpeakingCloudSync] failed:', err);
+    }
+  }
+
   function init() {
     loadVoices();
     bind();
@@ -2226,7 +2356,9 @@
     renderWarmup();
     renderResumeCard();
     refreshStatus();
+    updateCloudSyncButton();
     loadSets();
+    pullSpeakingState().then(() => updateCloudSyncButton()).catch(() => {});
   }
 
   init();

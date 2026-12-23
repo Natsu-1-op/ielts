@@ -3,9 +3,11 @@
 const $ = id => document.getElementById(id);
 const key = 'ielts-writing-class-v1';
 const timerStorageKey = 'ielts-writing-class-timer-v1';
+const reasonStorageKey = 'ielts-writing-class-reasons-v1';
 const limit = 3_000_000;
 let data = {active: '', lessons: {}, drafts: {}};
 let timers = {};
+let reasonChains = {};
 let lesson;
 let copyFeedbackTimer;
 let timerInterval;
@@ -15,6 +17,37 @@ try {
   const storedTimers = JSON.parse(localStorage.getItem(timerStorageKey));
   if (storedTimers && typeof storedTimers === 'object') timers = storedTimers;
 } catch {}
+try {
+  const storedReasons = JSON.parse(localStorage.getItem(reasonStorageKey));
+  if (storedReasons && typeof storedReasons === 'object') reasonChains = storedReasons;
+} catch {}
+
+function saveReasons() {
+  try { localStorage.setItem(reasonStorageKey, JSON.stringify(reasonChains)); } catch {}
+}
+
+function getReasonChain(lessonId = lesson ? lesson.id : '') {
+  const arr = lessonId && Array.isArray(reasonChains[lessonId]) ? reasonChains[lessonId] : [];
+  return [0, 1, 2, 3].map(i => String(arr[i] || ''));
+}
+
+function readReasonInputs() {
+  return [0, 1, 2, 3].map(i => {
+    const el = $('rc-' + i);
+    return el ? el.value.trim() : '';
+  });
+}
+
+function syncReasonInputs() {
+  if (!lesson) return;
+  const vals = getReasonChain(lesson.id);
+  [0, 1, 2, 3].forEach(i => {
+    const el = $('rc-' + i);
+    if (el && el.value !== vals[i]) el.value = vals[i];
+  });
+  const panel = $('reason-chain-panel');
+  if (panel) panel.open = lesson.rounds.length === 0;
+}
 
 function saveTimers() {
   try { localStorage.setItem(timerStorageKey, JSON.stringify(timers)); } catch {}
@@ -222,7 +255,11 @@ function readLesson(raw) {
     });
     return {draft: round.draft, notes, next: round.next};
   });
-  return {version: 1, id: raw.id, title: raw.title, prompt: raw.prompt, task: raw.task, rounds};
+  const normalized = {version: 1, id: raw.id, title: raw.title, prompt: raw.prompt, task: raw.task, rounds};
+  if (raw.initialEvidence && typeof raw.initialEvidence === 'object') {
+    normalized.initialEvidence = raw.initialEvidence;
+  }
+  return normalized;
 }
 
 function accept(raw) {
@@ -247,6 +284,10 @@ function accept(raw) {
   const exportedDraft = raw.pending;
   if (string(exportedDraft, 16000) && !Object.hasOwn(data.drafts, savedKey)) {
     data.drafts[savedKey] = exportedDraft;
+  }
+  if (raw.initialEvidence && Array.isArray(raw.initialEvidence.reasonChainZh) && raw.initialEvidence.reasonChainZh.some(Boolean)) {
+    reasonChains[incoming.id] = [0, 1, 2, 3].map(i => String(raw.initialEvidence.reasonChainZh[i] || ''));
+    saveReasons();
   }
   pauseTimer(false);
   data.active = incoming.id;
@@ -377,7 +418,9 @@ function updateRestore() {
 
 function updateCount() {
   const text = $('draft').value;
-  $('copy').disabled = !text.trim();
+  const empty = !text.trim();
+  $('copy').disabled = empty;
+  if ($('gh-submit-lesson')) $('gh-submit-lesson').disabled = empty;
   const words = countWords(text);
   const sentences = countSentences(text);
   $('count').textContent = sentences + ' 句 · ' + words + ' 词';
@@ -390,6 +433,7 @@ function render() {
   $('lesson-select').hidden = !lesson;
   $('lesson').hidden = !lesson;
   $('export').hidden = !lesson;
+  if ($('gh-refresh-lesson')) $('gh-refresh-lesson').hidden = !lesson;
   $('empty').hidden = Boolean(lesson);
   if (!lesson) return;
   $('lessons').value = lesson.id;
@@ -402,6 +446,7 @@ function render() {
   $('copy').textContent = copyButtonDefaultText();
   const nextDraft = data.drafts[draftKey()] ?? last?.draft ?? '';
   if ($('draft').value !== nextDraft) $('draft').value = nextDraft;
+  syncReasonInputs();
   updateCount();
   updateRestore();
   $('review').hidden = !last;
@@ -557,7 +602,11 @@ $('active-notes').addEventListener('click', event => {
 $('editor').onsubmit = async event => {
   event.preventDefault();
   pauseTimer(true);
-  const context = '练习：' + lesson.id + '\n' + $('draft-label').textContent + timerSummarySuffix() + '\n\n';
+  const reasons = readReasonInputs();
+  const reasonBlock = (!lesson.rounds.length && reasons.some(Boolean))
+    ? '四行中文理由链：\n' + reasons.map((r, i) => `${i + 1}. ${r}`).join('\n') + '\n\n'
+    : '';
+  const context = '练习：' + lesson.id + '\n' + $('draft-label').textContent + timerSummarySuffix() + '\n\n' + reasonBlock;
   try {
     await navigator.clipboard.writeText(context + $('draft').value);
     status('已复制。把草稿粘贴到聊天中，老师就能基于原文批注。');
@@ -570,6 +619,130 @@ $('editor').onsubmit = async event => {
     status('已选中草稿，请手动复制到聊天中。');
   }
 };
+
+[0, 1, 2, 3].forEach(i => {
+  const el = $('rc-' + i);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    if (!lesson) return;
+    reasonChains[lesson.id] = readReasonInputs();
+    saveReasons();
+  });
+});
+
+async function ensureBankAuth() {
+  const bank = window.IeltsBank;
+  if (!bank) throw new Error('云端同步模块未加载');
+  if (!bank.isAuthenticated()) {
+    const ok = await bank.showLoginDialog();
+    if (!ok) return null;
+  }
+  return bank;
+}
+
+async function loadLessonFromBank(targetId = '') {
+  const bank = await ensureBankAuth();
+  if (!bank) return;
+  status('正在从私有库加载课程…');
+  let lessonId = targetId;
+  if (!lessonId) {
+    const active = await bank.fetchJson('writing/active-lesson.json');
+    if (!active || !active.lessonId) {
+      status('云端还没有当前课（老师开新题后会写入 writing/active-lesson.json）。');
+      return;
+    }
+    lessonId = String(active.lessonId).trim();
+  }
+  const raw = await bank.fetchJson(`writing/lessons/${lessonId}.json`);
+  if (!raw) {
+    status(`未在云端找到课程 writing/lessons/${lessonId}.json。`);
+    return;
+  }
+  accept(raw);
+}
+
+if ($('gh-load-lesson')) {
+  $('gh-load-lesson').onclick = async () => {
+    const btn = $('gh-load-lesson');
+    btn.disabled = true;
+    try {
+      await loadLessonFromBank('');
+    } catch (err) {
+      status('云端加载失败：' + (err && err.message ? err.message : err));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
+if ($('gh-refresh-lesson')) {
+  $('gh-refresh-lesson').onclick = async () => {
+    if (!lesson) return;
+    const btn = $('gh-refresh-lesson');
+    btn.disabled = true;
+    try {
+      await loadLessonFromBank(lesson.id);
+    } catch (err) {
+      status('刷新批注失败：' + (err && err.message ? err.message : err));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
+if ($('gh-submit-lesson')) {
+  $('gh-submit-lesson').onclick = async () => {
+    if (!lesson) return;
+    const draftText = $('draft').value.trim();
+    if (!draftText) return;
+    const btn = $('gh-submit-lesson');
+    btn.disabled = true;
+    pauseTimer(true);
+    try {
+      const bank = await ensureBankAuth();
+      if (!bank) return;
+      status('正在提交草稿到私有库…');
+      const relPath = `writing/lessons/${lesson.id}.json`;
+      const remote = await bank.fetchJson(relPath).catch(() => null);
+      const base = (remote && typeof remote === 'object' && remote.id === lesson.id)
+        ? remote
+        : {version: 1, id: lesson.id, title: lesson.title, prompt: lesson.prompt, task: lesson.task, rounds: lesson.rounds};
+      const elapsedMs = currentElapsedMs(getTimerState());
+      const elapsedStr = elapsedMs >= 5000 ? formatDurationCn(elapsedMs) : '未计时';
+      const nowIso = new Date().toISOString();
+      const reasons = readReasonInputs();
+      const payload = Object.assign({}, base, {
+        title: lesson.title,
+        prompt: lesson.prompt,
+        task: lesson.task,
+        rounds: Array.isArray(base.rounds) && base.rounds.length >= lesson.rounds.length ? base.rounds : lesson.rounds,
+        pending: draftText,
+        pendingMeta: {
+          roundIndex: lesson.rounds.length,
+          elapsed: elapsedStr,
+          wordCount: countWords(draftText),
+          submittedAt: nowIso,
+        },
+      });
+      if (lesson.rounds.length === 0 || !payload.initialEvidence) {
+        payload.initialEvidence = Object.assign({}, payload.initialEvidence || {}, {
+          reasonChainZh: reasons.some(Boolean) ? reasons : (payload.initialEvidence && payload.initialEvidence.reasonChainZh) || [],
+          elapsed: elapsedStr,
+          submittedAt: nowIso,
+        });
+      }
+      await bank.putJson(relPath, payload, `study: writing submit ${lesson.id} round ${lesson.rounds.length}`);
+      await bank.putJson('writing/active-lesson.json', {lessonId: lesson.id, updatedAt: nowIso}, `chore: set active writing lesson ${lesson.id}`);
+      status('已提交云端 ✓ 现在在聊天里回复「交稿」即可，老师批完点「刷新批注」。');
+      btn.textContent = '✓ 已提交云端';
+      setTimeout(() => { btn.textContent = '提交云端给老师'; }, 2400);
+    } catch (err) {
+      status('云端提交失败：' + (err && err.message ? err.message : err));
+    } finally {
+      updateCount();
+    }
+  };
+}
 $('export').onclick = () => {
   const record = {...lesson, pending: $('draft').value};
   const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], {type:'application/json'}));

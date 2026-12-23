@@ -19,7 +19,20 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; }
 main { width: min(100%, 760px); margin: auto; padding: 24px 16px max(32px, env(safe-area-inset-bottom)); }
-h1 { margin: 0 0 16px; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 600; }
+.hub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
+h1 { margin: 0; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 600; }
+.cloud-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  font-size: 12px; color: var(--text-2);
+}
+.cloud-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; flex: 0 0 8px; }
+.cloud-dot.on { background: #16a34a; }
+.cloud-pill button {
+  border: 1px solid var(--border); background: var(--sunken); color: var(--text);
+  border-radius: 999px; padding: 2px 9px; font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.cloud-pill button:hover { border-color: #c8d9f8; background: var(--primary-soft); color: var(--primary); }
 nav { display: grid; gap: 12px; }
 nav a {
   display: flex;

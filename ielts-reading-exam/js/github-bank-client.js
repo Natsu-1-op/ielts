@@ -643,6 +643,91 @@
     });
   }
 
+  function formatMinutes(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}′${String(r).padStart(2, '0')}″`;
+  }
+
+  function extractWrongLines(comp) {
+    if (!comp || typeof comp !== 'object') return [];
+    const items = [];
+    for (const [k, v] of Object.entries(comp)) {
+      if (!v || typeof v !== 'object' || v.isCorrect === true) continue;
+      const qid = v.questionId || k.split('::').pop() || k;
+      const ua = (v.userAnswer == null || v.userAnswer === '') ? '（空）' : String(v.userAnswer);
+      const ca = v.correctAnswer == null ? '?' : String(v.correctAnswer);
+      const qt = v.questionType ? ` [${v.questionType}]` : '';
+      items.push(`${qid}: 选「${ua}」→ 正解「${ca}」${qt}`);
+    }
+    return items;
+  }
+
+  function buildReadingTriageMarkdown(rec) {
+    const lines = [];
+    const when = String(rec.completedAt || rec.timestamp || rec.date || '').slice(0, 16).replace('T', ' ');
+    const correct = rec.correctAnswers ?? (rec.scoreInfo && rec.scoreInfo.correct) ?? '?';
+    const total = rec.totalQuestions ?? (rec.scoreInfo && rec.scoreInfo.total) ?? '?';
+    const pct = rec.percentage != null ? `${Math.round(Number(rec.percentage))}%` : (rec.accuracy != null ? `${Math.round(Number(rec.accuracy) * 100)}%` : '');
+    lines.push(`## 阅读机考 AI 体检包`);
+    lines.push(`- 标题：${rec.title || rec.examId || '阅读练习'} | 时间：${when}`);
+    lines.push(`- 总分：${correct}/${total}${pct ? ` (${pct})` : ''} | 总用时：${formatMinutes(rec.duration)}`);
+
+    if (Array.isArray(rec.suiteEntries) && rec.suiteEntries.length) {
+      lines.push(`- 套题分篇：`);
+      rec.suiteEntries.forEach((se, idx) => {
+        const sc = (se.scoreInfo && se.scoreInfo.correct != null) ? `${se.scoreInfo.correct}/${se.scoreInfo.total}` : (se.browseScore || '');
+        const leftPct = se.readingTiming && se.readingTiming.leftRatio != null
+          ? ` | #left 纯读 ${Math.round(se.readingTiming.leftRatio * 100)}%` : '';
+        lines.push(`  - P${idx + 1}《${se.title || se.examId}》(${se.examId})：${sc} | 用时 ${formatMinutes(se.duration)}${leftPct}`);
+        const wrongs = extractWrongLines(se.answerComparison);
+        if (wrongs.length) lines.push(`    - 错题(${wrongs.length})：${wrongs.join('；')}`);
+      });
+    } else {
+      const wrongs = extractWrongLines(rec.answerComparison);
+      if (wrongs.length) {
+        lines.push(`- 错题(${wrongs.length})：`);
+        wrongs.forEach(w => lines.push(`  - ${w}`));
+      } else {
+        lines.push(`- 错题：0 题`);
+      }
+    }
+
+    if (rec.questionTypeErrorCounts && typeof rec.questionTypeErrorCounts === 'object') {
+      const pairs = Object.entries(rec.questionTypeErrorCounts).filter(([, c]) => Number(c) > 0);
+      if (pairs.length) {
+        lines.push(`- 题型错数：${pairs.map(([t, c]) => `${t}=${c}`).join(', ')}`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  async function copyLatestTriagePack() {
+    if (!global.AppData || !global.AppData.practice || typeof global.AppData.practice.list !== 'function') {
+      setStatus('本地记录尚未就绪', 'warn');
+      return;
+    }
+    try {
+      const full = await global.AppData.practice.list({ projection: 'full' }).catch(() => null);
+      let records = Array.isArray(full) ? full : (Array.isArray(full && full.records) ? full.records : []);
+      if (!records.length) {
+        const light = await global.AppData.practice.list({ projection: 'light' }).catch(() => null);
+        records = Array.isArray(light) ? light : (Array.isArray(light && light.records) ? light.records : []);
+      }
+      if (!records.length) {
+        setStatus('还没有可复制的做题记录', 'warn');
+        return;
+      }
+      records.sort((a, b) => Date.parse(b.completedAt || b.timestamp || b.date || 0) - Date.parse(a.completedAt || a.timestamp || a.date || 0));
+      const md = buildReadingTriageMarkdown(records[0]);
+      await navigator.clipboard.writeText(md);
+      setStatus('已复制最新 AI 体检包 ✓', 'ok');
+    } catch (err) {
+      setStatus(`复制体检包失败：${err && err.message ? err.message : err}`, 'warn');
+    }
+  }
+
   function mountSyncBar() {
     if (document.getElementById('gh-bank-bar')) return;
     injectStyles();
@@ -651,6 +736,7 @@
     bar.className = 'gh-bank-bar';
     bar.innerHTML = `
       <span class="gh-bank-status" id="gh-bank-status">正在连接…</span>
+      <button type="button" id="gh-bank-triage-btn">复制 AI 体检包</button>
       <button type="button" id="gh-bank-sync-btn">同步进度</button>
       <a href="./manage.html">题库管理</a>
       <a href="../">雅思总览</a>
@@ -660,6 +746,7 @@
     state.barEl = bar;
     state.statusEl = bar.querySelector('#gh-bank-status');
 
+    bar.querySelector('#gh-bank-triage-btn').addEventListener('click', copyLatestTriagePack);
     bar.querySelector('#gh-bank-sync-btn').addEventListener('click', async () => {
       invalidateCache();
       await ensureManifest().catch(() => {});

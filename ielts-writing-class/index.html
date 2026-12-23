@@ -6,11 +6,12 @@
   <meta name="description" content="写初稿、按批注修改，回看每一轮的写作练习。">
   <title>雅思写作 · 练习与批注</title>
   <link rel="stylesheet" href="../ielts-writing/style.css?v=2">
-  <link rel="stylesheet" href="lesson.css?v=7">
+  <link rel="stylesheet" href="lesson.css?v=8">
+  <script defer src="../shared/github-bank.js?v=1"></script>
   <script defer src="../ielts-writing/sync-core.js"></script>
   <script defer src="../ielts-writing/firebase-config.js"></script>
   <script defer src="../ielts-writing/cloud.js?v=2"></script>
-  <script defer src="lesson.js?v=9"></script>
+  <script defer src="lesson.js?v=10"></script>
 </head>
 <body>
   <header class="wrap brand">
@@ -38,7 +39,9 @@
           <select id="lessons"></select>
         </label>
         <div class="actions toolbar-actions">
-          <button class="primary" id="paste-clipboard" type="button">一键粘贴批注</button>
+          <button class="primary" id="gh-load-lesson" type="button">云端加载当前课</button>
+          <button id="gh-refresh-lesson" type="button" hidden>刷新批注</button>
+          <button id="paste-clipboard" type="button">一键粘贴批注</button>
           <button id="load" type="button">导入文件</button>
           <button id="export" type="button" hidden>导出记录</button>
           <input id="file" type="file" accept=".json,application/json" hidden>
@@ -52,7 +55,7 @@
           <div class="actions"><button class="primary" type="submit">载入批注</button></div>
         </form>
       </details>
-      <p id="empty" class="sub">打开老师发来的练习链接，或直接点「一键粘贴批注」/「导入文件」。</p>
+      <p id="empty" class="sub">点「云端加载当前课」直接同步老师布置的新题，或使用「一键粘贴批注」/「导入文件」。</p>
     </section>
     <section id="lesson" hidden aria-labelledby="title">
       <article class="card assignment">
@@ -96,9 +99,19 @@
               <button type="button" id="timer-reset">重置</button>
             </div>
           </div>
+          <details class="reason-chain-panel" id="reason-chain-panel" open>
+            <summary>四行中文理由链（初稿必填 · 动笔前花 15 秒做主语安检）</summary>
+            <div class="reason-grid">
+              <label><span>1. 立场</span><input type="text" id="rc-0" placeholder="一句话明确你的立场"></label>
+              <label><span>2. 核心理由</span><input type="text" id="rc-1" placeholder="最核心的一个理由"></label>
+              <label><span>3. 为什么成立</span><input type="text" id="rc-2" placeholder="因果链条：为什么这个理由成立"></label>
+              <label><span>4. 例子或结果</span><input type="text" id="rc-3" placeholder="具体日常例子或推演结果"></label>
+            </div>
+          </details>
           <textarea id="draft" rows="9" maxlength="16000" lang="en" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" aria-describedby="count"></textarea>
           <div class="actions">
-            <button class="primary" id="copy" type="submit" disabled>复制草稿发给老师</button>
+            <button class="primary" id="gh-submit-lesson" type="button" disabled>提交云端给老师</button>
+            <button id="copy" type="submit" disabled>复制草稿发给老师</button>
             <button type="button" id="restore" hidden>恢复本轮原文</button>
           </div>
         </form>
