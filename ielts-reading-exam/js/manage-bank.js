@@ -89,10 +89,14 @@
       tr.children[2].textContent = item.category || '';
       tr.children[3].firstChild.textContent = freqText || '-';
       tr.children[4].textContent = item.frequencyMonth || '-';
-      tr.querySelector('[data-edit]').addEventListener('click', () => openEdit(id));
       tableBody.appendChild(tr);
     }
   }
+
+  tableBody.addEventListener('click', e => {
+    const btn = e.target.closest('[data-edit]');
+    if (btn && btn.dataset.edit) openEdit(btn.dataset.edit);
+  });
 
   function openEdit(id) {
     editingId = id;
@@ -121,10 +125,8 @@
   }
 
   document.getElementById('refreshBtn').addEventListener('click', loadAll);
-  [searchInput, catFilter, freqFilter, monthFilter].forEach(el => {
-    el.addEventListener('input', renderTable);
-    el.addEventListener('change', renderTable);
-  });
+  [searchInput, monthFilter].forEach(el => el.addEventListener('input', renderTable));
+  [catFilter, freqFilter].forEach(el => el.addEventListener('change', renderTable));
   document.getElementById('cancelEditBtn').addEventListener('click', () => { editModal.hidden = true; });
 
   document.getElementById('editForm').addEventListener('submit', async e => {
