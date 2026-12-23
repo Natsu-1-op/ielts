@@ -1212,6 +1212,15 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         <link rel="stylesheet" href="css/main.css" />
         <link rel="stylesheet" href="css/heroui-bridge.css" />
         <link rel="stylesheet" href="css/theme-switcher-scroll.css" />
+        <link rel="stylesheet" href="css/quest-theme.css?v=2" />
+        <script>
+            (function () {
+                try {
+                    var t = localStorage.getItem('ielts-theme');
+                    if (t === 'dark' || t === 'sepia') document.documentElement.dataset.theme = t;
+                } catch (_) {}
+            })();
+        </script>
         <style id="ielts-slim-mode">
             .main-nav [data-view="more"],
             #more-view,
@@ -1272,49 +1281,38 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         />
         <div class="message-container" id="message-container"></div>
 
+        <header class="quest-topbar" id="quest-topbar">
+            <div class="quest-topbar__inner">
+                <div class="quest-topbar__left">
+                    <a class="quest-topbar__brand" href="./">
+                        <span class="quest-topbar__mark" aria-hidden="true">读</span>
+                        <span>雅思阅读机考</span>
+                    </a>
+                    <span class="quest-topbar__sep" aria-hidden="true">/</span>
+                    <a class="quest-topbar__home" href="../">雅思总览</a>
+                </div>
+                <div class="quest-topbar__right">
+                    <button type="button" class="quest-theme-btn" id="quest-theme-btn" title="切换外观主题">
+                        <span class="quest-theme-btn__dot" aria-hidden="true"></span>
+                        <span id="quest-theme-label">纸本</span>
+                    </button>
+                    <div id="gh-bank-slot"></div>
+                </div>
+            </div>
+        </header>
+
         <div class="container hero-shell" id="app">
             <div class="hero-header">
-                <h1 class="hero-brand-title" aria-label="IELTS Atlas">
+                <h1 class="hero-brand-title" aria-label="雅思阅读机考">
                     <span class="hero-brand-mark" aria-hidden="true">
-                        <img src="assets/images/logo.svg" alt="IELTS Atlas Logo" style="width: 80%; height: 80%; object-fit: contain; filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.08));">
-
+                        <img src="assets/images/logo.svg" alt="" style="width: 80%; height: 80%; object-fit: contain;">
                     </span>
                     <span class="hero-brand-text">雅思阅读机考</span>
-                    <span class="hero-brand-subtitle"
-                        >项目仅授权ZYZ Reading Walks
-                        提供分发，小红书号：276752989</span
-                    >
-                    <a
-                        href="https://www.xiaohongshu.com/user/profile/5b4d76744eacab058489e72f"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="hero-badge hero-badge--cta hero-badge--redbook"
-                        aria-label="小红书主页"
-                    >
-                        小红书
-                    </a>
-                    <a
-                        href="https://github.com/sallowayma-git/IELTS-practice"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-hover-link"
-                        aria-label="GitHub Repository"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            width="28"
-                            height="28"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            fill="none"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path
-                                d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"
-                            ></path>
-                        </svg>
-                    </a>
+                    <div class="quest-masthead-meta">
+                        <span class="quest-masthead-rule" aria-hidden="true"></span>
+                        <p class="quest-masthead-sub">全真分栏机考 · 套题计时 · 私有云同步</p>
+                    </div>
+                    <span class="hero-brand-subtitle"></span>
                 </h1>
             </div>
 
@@ -2743,7 +2741,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         <!-- 入口与懒加载代理 -->
         <script src="js/bundles/legacy-app.bundle.js"></script>
         <!-- GitHub 私有题库鉴权与同步适配器 -->
-        <script src="js/github-bank-client.js?v=6"></script>
+        <script src="js/github-bank-client.js?v=7"></script>
 
         <!-- 成就系统模态框 -->
         <div id="achievements-modal" class="theme-modal">

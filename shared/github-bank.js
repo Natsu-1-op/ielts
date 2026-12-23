@@ -171,31 +171,42 @@
     style.textContent = `
       .ib-overlay {
         position: fixed; inset: 0; z-index: 99999;
-        background: rgba(15, 23, 42, .45); backdrop-filter: blur(4px);
+        background: rgba(26, 29, 35, .48); backdrop-filter: blur(6px);
         display: flex; align-items: center; justify-content: center;
-        padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
       }
       .ib-card {
-        width: 100%; max-width: 420px; background: #fff; color: #182230;
-        border: 1px solid #d8dee8; border-radius: 14px; padding: 22px 22px 18px;
-        box-shadow: 0 18px 48px rgba(15, 23, 42, .18);
+        width: 100%; max-width: 430px; background: var(--surface, #ffffff); color: var(--text, #1a1d23);
+        border: 1px solid var(--border, #e6e1d6); border-top: 3px solid var(--accent-red, #b81c24);
+        border-radius: 12px; padding: 24px 24px 20px;
+        box-shadow: 0 18px 48px rgba(26, 29, 35, .18);
       }
-      .ib-card h2 { margin: 0 0 8px; font-size: 18px; }
-      .ib-card p { margin: 0 0 12px; font-size: 13px; color: #526071; line-height: 1.55; }
-      .ib-card label { display: block; font-size: 12px; font-weight: 600; margin: 10px 0 5px; color: #344054; }
+      .ib-card h2 {
+        margin: 0 0 8px; font-size: 19px; font-weight: 700; letter-spacing: .03em;
+        font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+      }
+      .ib-card p { margin: 0 0 12px; font-size: 13px; color: var(--text-2, #4e5562); line-height: 1.6; }
+      .ib-card code {
+        padding: 1px 5px; border-radius: 4px; background: var(--sunken, #f1eee6);
+        font-size: 12px; color: var(--primary, #004b8d);
+      }
+      .ib-card label { display: block; font-size: 12px; font-weight: 600; margin: 11px 0 5px; color: var(--text-2, #4e5562); }
       .ib-card input {
         width: 100%; box-sizing: border-box; padding: 9px 11px;
-        border: 1px solid #cfd6e0; border-radius: 8px; font-size: 14px; outline: none;
+        border: 1px solid var(--line-2, #d6d0c2); border-radius: 8px; font-size: 14px; outline: none;
+        background: var(--surface, #ffffff); color: var(--text, #1a1d23);
       }
-      .ib-card input:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.12); }
-      .ib-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+      .ib-card input:focus { border-color: var(--primary, #004b8d); box-shadow: 0 0 0 3px rgba(0, 75, 141, .12); }
+      .ib-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
       .ib-btn {
-        padding: 9px 14px; border-radius: 8px; border: 1px solid #cfd6e0;
-        background: #f8fafc; color: #344054; font-size: 13px; cursor: pointer;
+        padding: 8px 15px; border-radius: 8px; border: 1px solid var(--line-2, #d6d0c2);
+        background: var(--sunken, #f1eee6); color: var(--text-2, #4e5562); font-size: 13px; font-weight: 500; cursor: pointer;
       }
-      .ib-btn.primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; font-weight: 600; }
+      .ib-btn:hover { background: var(--hover, #f4f1ea); color: var(--text, #1a1d23); }
+      .ib-btn.primary { background: var(--primary, #004b8d); border-color: var(--primary, #004b8d); color: #fff; font-weight: 600; }
+      .ib-btn.primary:hover { background: var(--primary-hover, #003a70); }
       .ib-btn:disabled { opacity: .6; cursor: not-allowed; }
-      .ib-err { margin-top: 8px; font-size: 12px; color: #b42318; min-height: 16px; }
+      .ib-err { margin-top: 8px; font-size: 12px; color: var(--accent-red, #b81c24); min-height: 16px; }
     `;
     document.head.appendChild(style);
   }

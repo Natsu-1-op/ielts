@@ -3,21 +3,21 @@
    ========================================================================== */
 
 :root {
-  --bg: #f6f7f9;
+  --bg: #f7f5f0;
   --card: #ffffff;
-  --ink: #111827;
-  --ink-2: #374151;
-  --sub: #6b7280;
-  --line: #e5e7eb;
-  --accent: #2563eb;
-  --accent-soft: #eff6ff;
-  --red: #dc2626;
-  --red-soft: #fef2f2;
-  --green: #047857;
-  --green-soft: #ecfdf5;
-  --amber: #b45309;
-  --amber-soft: #fffbeb;
-  --radius: 16px;
+  --ink: #1a1d23;
+  --ink-2: #4e5562;
+  --sub: #686e78;
+  --line: #e6e1d6;
+  --accent: #004b8d;
+  --accent-soft: #e7eef6;
+  --red: #b81c24;
+  --red-soft: #fbecec;
+  --green: #2e7562;
+  --green-soft: #e8f3ef;
+  --amber: #a46a0a;
+  --amber-soft: #fdf4e3;
+  --radius: 12px;
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
@@ -53,8 +53,8 @@ ul { padding: 0; list-style: none; }
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: rgba(246, 247, 249, .92);
-  backdrop-filter: saturate(180%) blur(12px);
+  background: rgba(247, 245, 240, .92);
+  backdrop-filter: saturate(140%) blur(10px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -64,8 +64,9 @@ ul { padding: 0; list-style: none; }
   gap: 8px;
   color: var(--ink);
   text-decoration: none;
-  font-weight: 600;
-  letter-spacing: -.01em;
+  font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: .03em;
 }
 
 .mark {

@@ -1,16 +1,16 @@
 :root {
   color-scheme: light;
-  --canvas: #f4f5f7;
+  --canvas: #f7f5f0;
   --surface: #ffffff;
-  --sunken: #f7f8fa;
-  --border: #e6e8eb;
-  --line: #eff1f3;
-  --text: #1d2129;
-  --text-2: #4e5969;
-  --text-3: #86909c;
-  --primary: #1f5fd6;
-  --primary-hover: #1a52ba;
-  --primary-soft: #ecf2fd;
+  --sunken: #f1eee6;
+  --border: #e6e1d6;
+  --line: #eeeae1;
+  --text: #1a1d23;
+  --text-2: #4e5562;
+  --text-3: #686e78;
+  --primary: #004b8d;
+  --primary-hover: #003a70;
+  --primary-soft: #e7eef6;
   --paper: var(--canvas);
   --white: var(--surface);
   --ink: var(--text-2);

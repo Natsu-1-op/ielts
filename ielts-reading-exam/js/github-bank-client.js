@@ -547,50 +547,56 @@
     style.textContent = `
       .gh-bank-overlay {
         position: fixed; inset: 0; z-index: 99999;
-        background: rgba(244, 246, 249, 0.96);
+        background: rgba(247, 245, 240, 0.95);
         backdrop-filter: blur(8px);
         display: flex; align-items: center; justify-content: center;
-        padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
       }
       .gh-bank-card {
-        width: 100%; max-width: 440px; background: #fff;
-        border: 1px solid #d8dee8; border-radius: 14px;
-        padding: 28px 26px; box-shadow: 0 18px 48px rgba(16, 24, 40, .12);
-        color: #182230;
+        width: 100%; max-width: 440px; background: #ffffff;
+        border: 1px solid #e6e1d6; border-top: 3px solid #b81c24; border-radius: 12px;
+        padding: 26px 26px 22px; box-shadow: 0 12px 32px rgba(26, 29, 35, .1);
+        color: #1a1d23;
       }
-      .gh-bank-card h2 { margin: 0 0 8px; font-size: 20px; }
-      .gh-bank-card p { margin: 0 0 14px; font-size: 13px; color: #526071; line-height: 1.55; }
-      .gh-bank-card label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 6px; color: #344054; }
+      .gh-bank-card h2 {
+        margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-spacing: .03em;
+        font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+      }
+      .gh-bank-card p { margin: 0 0 14px; font-size: 13px; color: #4e5562; line-height: 1.6; }
+      .gh-bank-card code { padding: 1px 5px; border-radius: 4px; background: #f1eee6; color: #004b8d; font-size: 12px; }
+      .gh-bank-card label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 6px; color: #4e5562; }
       .gh-bank-card input {
         width: 100%; box-sizing: border-box; padding: 10px 12px;
-        border: 1px solid #cfd6e0; border-radius: 8px; font-size: 14px; outline: none;
+        border: 1px solid #d6d0c2; border-radius: 8px; font-size: 14px; outline: none;
+        background: #ffffff; color: #1a1d23;
       }
-      .gh-bank-card input:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.12); }
+      .gh-bank-card input:focus { border-color: #004b8d; box-shadow: 0 0 0 3px rgba(0,75,141,.12); }
       .gh-bank-btn {
-        margin-top: 16px; width: 100%; padding: 11px 16px; border: 0; border-radius: 9px;
-        background: #1d4ed8; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+        margin-top: 16px; width: 100%; padding: 11px 16px; border: 0; border-radius: 8px;
+        background: #004b8d; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
       }
+      .gh-bank-btn:hover:not(:disabled) { background: #003a70; }
       .gh-bank-btn:disabled { opacity: .6; cursor: not-allowed; }
-      .gh-bank-err { margin-top: 10px; font-size: 12px; color: #b42318; min-height: 16px; }
+      .gh-bank-err { margin-top: 10px; font-size: 12px; color: #b81c24; min-height: 16px; }
       .gh-bank-bar {
         position: fixed; right: 16px; bottom: 16px; z-index: 9990;
         display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         background: rgba(255,255,255,.94); backdrop-filter: blur(8px);
-        border: 1px solid #cfd6e0; border-radius: 999px;
-        padding: 6px 12px; box-shadow: 0 8px 24px rgba(16,24,40,.12);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 12px; color: #182230;
+        border: 1px solid #e6e1d6; border-radius: 999px;
+        padding: 6px 12px; box-shadow: 0 6px 18px rgba(26,29,35,.08);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+        font-size: 12px; color: #1a1d23;
       }
-      .gh-bank-status[data-tone="ok"] { color: #15803d; font-weight: 600; }
-      .gh-bank-status[data-tone="busy"] { color: #1d4ed8; }
-      .gh-bank-status[data-tone="warn"] { color: #b42318; font-weight: 600; }
+      .gh-bank-status[data-tone="ok"] { color: #2e7562; font-weight: 600; }
+      .gh-bank-status[data-tone="busy"] { color: #004b8d; }
+      .gh-bank-status[data-tone="warn"] { color: #b81c24; font-weight: 600; }
       .gh-bank-bar button, .gh-bank-bar a {
-        border: 1px solid #d8dee8; background: #f8fafc; color: #344054;
-        border-radius: 999px; padding: 4px 10px; font-size: 12px;
+        border: 1px solid #d6d0c2; background: #f7f5f0; color: #4e5562;
+        border-radius: 6px; padding: 4px 10px; font-size: 12px;
         text-decoration: none; cursor: pointer; line-height: 1.3;
       }
-      .gh-bank-bar button:hover, .gh-bank-bar a:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-      .gh-bank-bar button.danger { color: #b42318; }
+      .gh-bank-bar button:hover, .gh-bank-bar a:hover { background: #e7eef6; border-color: #004b8d; color: #004b8d; }
+      .gh-bank-bar button.danger { color: #b81c24; }
       .pdf-unavailable-state, .exam-item-pdf-unavailable { display: none !important; }
     `;
     document.head.appendChild(style);
@@ -744,7 +750,36 @@
     }
   }
 
+  function initQuestThemeToggle() {
+    const btn = document.getElementById('quest-theme-btn');
+    const label = document.getElementById('quest-theme-label');
+    if (!btn || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    const modes = [
+      { id: '', label: '纸本' },
+      { id: 'sepia', label: '护眼' },
+      { id: 'dark', label: '夜间' },
+    ];
+    function apply(id) {
+      if (id) document.documentElement.dataset.theme = id;
+      else delete document.documentElement.dataset.theme;
+      try {
+        if (id) localStorage.setItem('ielts-theme', id);
+        else localStorage.removeItem('ielts-theme');
+      } catch (_) {}
+      const hit = modes.find(m => m.id === id) || modes[0];
+      if (label) label.textContent = hit.label;
+    }
+    apply(document.documentElement.dataset.theme || '');
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.dataset.theme || '';
+      const idx = modes.findIndex(m => m.id === cur);
+      apply(modes[(idx + 1) % modes.length].id);
+    });
+  }
+
   function mountSyncBar() {
+    initQuestThemeToggle();
     if (document.getElementById('gh-bank-bar')) return;
     injectStyles();
     const bar = document.createElement('div');
@@ -758,7 +793,8 @@
       <a href="../">雅思总览</a>
       <button type="button" class="danger" id="gh-bank-logout-btn">退出</button>
     `;
-    document.body.appendChild(bar);
+    const slot = document.getElementById('gh-bank-slot');
+    (slot || document.body).appendChild(bar);
     state.barEl = bar;
     state.statusEl = bar.querySelector('#gh-bank-status');
 

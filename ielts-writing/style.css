@@ -1,34 +1,34 @@
 :root {
   color-scheme: light;
-  /* 中性色 */
-  --canvas: #f4f5f7;
+  /* 中性色 · 纸本学术风 */
+  --canvas: #f7f5f0;
   --surface: #ffffff;
-  --sunken: #f7f8fa;
-  --border: #e6e8eb;
-  --line: #eff1f3;
-  --text: #1d2129;
-  --text-2: #4e5969;
-  --text-3: #86909c;
-  --text-4: #c2c7cf;
+  --sunken: #f1eee6;
+  --border: #e6e1d6;
+  --line: #eeeae1;
+  --text: #1a1d23;
+  --text-2: #4e5562;
+  --text-3: #686e78;
+  --text-4: #b9b2a4;
 
   /* 品牌 */
-  --primary: #1f5fd6;
-  --primary-hover: #1a52ba;
-  --primary-soft: #ecf2fd;
+  --primary: #004b8d;
+  --primary-hover: #003a70;
+  --primary-soft: #e7eef6;
 
   /* 语义 */
-  --warn: #c26a00;
-  --warn-soft: #fff4e5;
-  --info: #1f5fd6;
-  --info-soft: #ecf2fd;
+  --warn: #a46a0a;
+  --warn-soft: #fdf4e3;
+  --info: #004b8d;
+  --info-soft: #e7eef6;
   --ordered: #5b4bd6;
   --ordered-soft: #f0eefd;
-  --success: #23855a;
-  --success-soft: #e8f6ef;
-  --danger: #c93a3a;
-  --danger-soft: #fdeeee;
-  --neutral: #6b7380;
-  --neutral-soft: #f1f2f4;
+  --success: #2e7562;
+  --success-soft: #e8f3ef;
+  --danger: #b81c24;
+  --danger-soft: #fbecec;
+  --neutral: #686e78;
+  --neutral-soft: #f1eee6;
 
   /* 兼容旧变量别名 */
   --paper: var(--canvas);
