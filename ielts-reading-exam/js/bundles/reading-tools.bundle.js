@@ -813,6 +813,10 @@
             if (cached) return cached;
         }
 
+        if (global.__GITHUB_BANK__ && typeof global.__GITHUB_BANK__.ensureExamDataset === 'function') {
+            return await global.__GITHUB_BANK__.ensureExamDataset((entry && entry.dataKey) || examId);
+        }
+
         // 2. 检查 manifest
         if (!entry || !entry.script) {
             console.warn('[ReadingVocabReader] 未找到试卷元信息:', examId);
@@ -971,6 +975,14 @@
 
         const expRegistry = getExplanationRegistry();
         const isExamPage = typeof window !== 'undefined' && window.location && window.location.pathname.includes('/reading-exams/');
+
+        if (global.__GITHUB_BANK__ && typeof global.__GITHUB_BANK__.ensureExplanation === 'function') {
+            try {
+                return await global.__GITHUB_BANK__.ensureExplanation(examId);
+            } catch (_) {
+                return null;
+            }
+        }
 
         // 确保 explanation manifest 存在
         if (!global.__READING_EXPLANATION_MANIFEST__ && !(typeof window !== 'undefined' && window.__READING_EXPLANATION_MANIFEST__)) {

@@ -13516,6 +13516,10 @@ globalThis.AppDiagnosticBuild = Object.freeze({"appVersion":"0.6.3.2","buildId":
             if (cached) return cached;
         }
 
+        if (global.__GITHUB_BANK__ && typeof global.__GITHUB_BANK__.ensureExamDataset === 'function') {
+            return await global.__GITHUB_BANK__.ensureExamDataset((entry && entry.dataKey) || examId);
+        }
+
         // 2. 检查 manifest
         if (!entry || !entry.script) {
             console.warn('[ReadingVocabReader] 未找到试卷元信息:', examId);
