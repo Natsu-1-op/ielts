@@ -778,6 +778,10 @@
   }
 
   async function bootMainPage() {
+    try {
+      const lic = document.getElementById('license-modal');
+      if (lic) lic.remove();
+    } catch (_) {}
     mountSyncBar();
     if (!getToken()) {
       setStatus('等待登录', 'warn');
