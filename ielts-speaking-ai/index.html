@@ -3,25 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f7f9">
+  <meta name="theme-color" content="#f7f8fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:,">
   <title>雅思口语 · 逐题过关</title>
-  <link rel="stylesheet" href="style.css?v=7">
-  <script defer src="../shared/github-bank.js?v=3"></script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ielts-theme');
+        if (t === 'sepia') { t = 'light'; localStorage.setItem('ielts-theme', 'light'); }
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        if (localStorage.getItem('ielts-sidebar') === 'collapsed') {
+          document.documentElement.setAttribute('data-sidebar', 'collapsed');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../shared/ui/tokens.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/components.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/shell.css?v=4">
+  <link rel="stylesheet" href="style.css?v=8">
+  <script defer src="../shared/ui/icons.js?v=4"></script>
+  <script defer src="../shared/ui/shell.js?v=4"></script>
+  <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="app.js?v=15"></script>
 </head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="./"><span class="mark" aria-hidden="true">说</span>雅思口语</a>
-    <div class="top-actions">
-      <button id="btn-cloud-sync" class="pill" type="button">云同步</button>
-      <button id="btn-sets" class="pill" type="button">题库</button>
-      <button id="btn-history" class="pill" type="button">历史</button>
-    </div>
-  </header>
-
+<body data-active-nav="speaking-ai" data-page-title="AI 口语陪练">
   <main id="app">
+    <div class="speaking-toolbar">
+      <div class="speaking-toolbar-title">
+        <span class="eyebrow">AI SPEAKING COACH</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-cloud-sync" class="pill" type="button">云同步</button>
+        <button id="btn-sets" class="pill" type="button">题库</button>
+        <button id="btn-history" class="pill" type="button">历史</button>
+      </div>
+    </div>
+
     <!-- 首页 -->
     <section id="view-home" class="view">
       <button id="btn-settings" class="status-card" type="button">
@@ -76,7 +99,7 @@
       </div>
 
       <div class="modes">
-        <button id="mode-p1" class="mode-btn" type="button">
+        <button id="mode-p1" class="mode-btn mode-btn-primary" type="button">
           <span class="mode-k">Part 1</span>
           <span class="mode-t">4 问逐题过关</span>
           <span class="mode-m">约 15 分钟 · 每问 15–25s</span>
@@ -98,7 +121,7 @@
     <!-- 练习台 -->
     <section id="view-practice" class="view" hidden>
       <div class="practice-head">
-        <button id="btn-back" class="link small" type="button">← 返回</button>
+        <button id="btn-back" class="link small" type="button">返回</button>
         <span id="practice-progress" class="sub min0"></span>
         <span id="practice-chip" class="chip">PART 1</span>
       </div>
@@ -136,7 +159,7 @@
       <div id="feedback" class="feedback" hidden>
         <div id="fb-fix" class="fb-fix"></div>
         <div id="fb-natural" class="fb-natural">
-          <p class="eyebrow">🟢 6.5 地道替换</p>
+          <p class="eyebrow natural-eyebrow">6.5 地道替换</p>
           <p id="fb-natural-text" class="en"></p>
           <button id="btn-speak-natural" class="pill small" type="button">英音朗读</button>
         </div>
@@ -165,8 +188,10 @@
       <div class="card">
         <p class="eyebrow">5 行战报</p>
         <pre id="report-text" class="report"></pre>
-        <button id="btn-copy" class="primary" type="button">一键复制 5 行战报</button>
-        <button id="btn-again" class="ghost small" type="button">再练一组</button>
+        <div class="sum-actions">
+          <button id="btn-copy" class="primary" type="button">一键复制 5 行战报</button>
+          <button id="btn-again" class="ghost small" type="button">再练一组</button>
+        </div>
       </div>
     </section>
   </main>
