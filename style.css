@@ -1,4 +1,39 @@
-/* IELTS Study · Root Hub ("今日" Dashboard) */
+/* IELTS Study · Root Hub ("今日" Daily Dashboard) */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin: 0 0 var(--sp-5);
+}
+
+.stat {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  padding: 0 var(--sp-3);
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+
+.stat:first-child { padding-left: 0; }
+.stat:last-child { border-right: 0; padding-right: 0; }
+
+.stat b {
+  display: block;
+  font-size: var(--fs-xl);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 2px;
+}
+
+.stat.is-accent b {
+  color: var(--primary);
+}
 
 .resume-card {
   display: flex;
@@ -41,6 +76,14 @@
   gap: var(--sp-2);
 }
 
+.module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+
 .module-icon {
   width: 32px;
   height: 32px;
@@ -48,7 +91,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: var(--sp-1);
+  flex-shrink: 0;
 }
 
 .module-icon.is-reading {
@@ -66,6 +109,42 @@
 .module-icon.is-vocab {
   background: rgba(142, 91, 216, .12);
   color: var(--subject-vocab);
+}
+
+.module-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.module-badge[hidden] {
+  display: none;
+}
+
+.module-badge.is-due {
+  background: rgba(94, 106, 210, .12);
+  color: var(--primary);
+  border-color: transparent;
+}
+
+.module-badge.is-warn {
+  background: rgba(229, 121, 58, .12);
+  color: var(--subject-speaking);
+  border-color: transparent;
+}
+
+.module-badge.is-done {
+  background: rgba(18, 165, 148, .12);
+  color: var(--subject-writing);
+  border-color: transparent;
 }
 
 .module-title {
@@ -131,6 +210,17 @@
 }
 
 @media (max-width: 639px) {
+  .stats {
+    padding: 10px 10px;
+    margin-bottom: var(--sp-4);
+  }
+  .stat {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .stat b {
+    font-size: 17px;
+  }
   .module-grid {
     grid-template-columns: 1fr;
   }

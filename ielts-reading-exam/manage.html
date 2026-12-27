@@ -12,6 +12,7 @@
         if (t === 'sepia') { localStorage.setItem('ielts-theme', 'light'); t = 'light'; }
         var dark = t === 'dark' || ((!t || t === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) document.documentElement.dataset.theme = 'dark';
+        if (localStorage.getItem('ielts-sidebar') === 'collapsed') document.documentElement.setAttribute('data-sidebar', 'collapsed');
       } catch (_) {}
     })();
   </script>
@@ -354,7 +355,7 @@
       bindFileLabel('mediaFiles', 'mediaFilesName');
     });
   </script>
-  <script src="js/github-bank-client.js?v=8"></script>
+  <script src="js/github-bank-client.js?v=9"></script>
   <script src="js/manage-bank.js?v=4"></script>
 </body>
 </html>

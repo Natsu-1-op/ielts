@@ -1224,6 +1224,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                     if (t === 'sepia') { localStorage.setItem('ielts-theme', 'light'); t = 'light'; }
                     var dark = t === 'dark' || ((!t || t === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
                     if (dark) document.documentElement.dataset.theme = 'dark';
+                    if (localStorage.getItem('ielts-sidebar') === 'collapsed') document.documentElement.setAttribute('data-sidebar', 'collapsed');
                 } catch (_) {}
             })();
         </script>

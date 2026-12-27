@@ -12,13 +12,14 @@
         if (t === 'sepia') { localStorage.setItem('ielts-theme', 'light'); t = 'light'; }
         var dark = t === 'dark' || ((!t || t === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) document.documentElement.dataset.theme = 'dark';
+        if (localStorage.getItem('ielts-sidebar') === 'collapsed') document.documentElement.setAttribute('data-sidebar', 'collapsed');
       } catch (_) {}
     })();
   </script>
   <link rel="stylesheet" href="shared/ui/tokens.css?v=4">
   <link rel="stylesheet" href="shared/ui/components.css?v=4">
   <link rel="stylesheet" href="shared/ui/shell.css?v=6">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script defer src="shared/github-bank.js?v=4"></script>
   <script defer src="shared/ui/icons.js?v=5"></script>
   <script defer src="shared/ui/shell.js?v=6"></script>
@@ -31,14 +32,21 @@
     </div>
   </header>
 
-  <section class="page-section" aria-label="继续上次">
+  <section class="stats" aria-label="今日学习概览">
+    <div class="stat"><b id="stat-today-done" class="num">0</b><span>今日已练</span></div>
+    <div class="stat" id="stat-reading-due-box"><b id="stat-reading-due" class="num">0</b><span>阅读待练</span></div>
+    <div class="stat" id="stat-writing-due-box"><b id="stat-writing-due" class="num">0</b><span>写作待练</span></div>
+    <div class="stat"><b id="stat-sessions" class="num">0</b><span>累计套题</span></div>
+  </section>
+
+  <section class="page-section" aria-label="今日推荐">
     <div class="ui-card resume-card" id="resume-card">
       <div class="resume-main">
         <span class="ui-badge ui-badge--primary" id="resume-tag">快速开始</span>
         <h2 class="resume-title" id="resume-title">开始一篇阅读机考</h2>
         <p class="resume-desc" id="resume-desc">全真分栏机考、套题计时与云端进度同步</p>
       </div>
-      <a class="ui-btn ui-btn--primary" id="resume-cta" href="./ielts-reading-exam/">继续</a>
+      <a class="ui-btn ui-btn--primary" id="resume-cta" href="./ielts-reading-exam/">开始</a>
     </div>
   </section>
 
@@ -46,42 +54,59 @@
     <h2 class="page-section-title">全部模块</h2>
     <nav class="module-grid" aria-label="选择练习">
       <a class="ui-card ui-card--clickable module-card" href="./ielts-reading-exam/" data-module="reading-exam">
-        <div class="module-icon is-reading" data-icon="book-open"></div>
+        <div class="module-head">
+          <div class="module-icon is-reading" data-icon="book-open"></div>
+          <span class="module-badge num" id="badge-reading-exam" hidden></span>
+        </div>
         <div class="module-title">阅读机考</div>
         <p class="module-desc">分栏机考、套题计时与云端进度同步</p>
         <div class="module-meta num" id="meta-reading-exam">全真模拟与套题计时</div>
       </a>
 
       <a class="ui-card ui-card--clickable module-card" href="./ielts-reading/" data-module="reading-review">
-        <div class="module-icon is-reading" data-icon="book-marked"></div>
+        <div class="module-head">
+          <div class="module-icon is-reading" data-icon="book-marked"></div>
+          <span class="module-badge num" id="badge-reading-review" hidden></span>
+        </div>
         <div class="module-title">阅读复习</div>
         <p class="module-desc">原句精读、同义替换词义与间隔复习</p>
         <div class="module-meta num" id="meta-reading-review">原句高亮与记忆阶段</div>
       </a>
 
       <a class="ui-card ui-card--clickable module-card" href="./ielts-writing-class/" data-module="writing-class">
-        <div class="module-icon is-writing" data-icon="pen-line"></div>
+        <div class="module-head">
+          <div class="module-icon is-writing" data-icon="pen-line"></div>
+          <span class="module-badge num" id="badge-writing-class" hidden></span>
+        </div>
         <div class="module-title">写作课堂</div>
         <p class="module-desc">初稿计时写作、按批注逐条改稿与同步</p>
         <div class="module-meta num" id="meta-writing-class">分栏编辑器与批注清单</div>
       </a>
 
       <a class="ui-card ui-card--clickable module-card" href="./ielts-writing/" data-module="writing-cards">
-        <div class="module-icon is-vocab" data-icon="layers"></div>
+        <div class="module-head">
+          <div class="module-icon is-vocab" data-icon="layers"></div>
+          <span class="module-badge num" id="badge-writing-cards" hidden></span>
+        </div>
         <div class="module-title">写作词卡</div>
         <p class="module-desc">看中文回忆英文表达、情景自练与复盘</p>
         <div class="module-meta num" id="meta-writing-cards">间隔复习与错句卡</div>
       </a>
 
       <a class="ui-card ui-card--clickable module-card" href="./ielts-speaking-ai/" data-module="speaking-ai">
-        <div class="module-icon is-speaking" data-icon="mic"></div>
+        <div class="module-head">
+          <div class="module-icon is-speaking" data-icon="mic"></div>
+          <span class="module-badge num" id="badge-speaking-ai" hidden></span>
+        </div>
         <div class="module-title">雅思口语</div>
         <p class="module-desc">AI 考官逐题过关、旧错热身与 5 行战报</p>
         <div class="module-meta num" id="meta-speaking-ai">对话练习与云端同步</div>
       </a>
 
       <a class="ui-card ui-card--clickable module-card" href="./ielts-speaking/" data-module="speaking-daily">
-        <div class="module-icon is-speaking" data-icon="headphones"></div>
+        <div class="module-head">
+          <div class="module-icon is-speaking" data-icon="headphones"></div>
+        </div>
         <div class="module-title">一天一点</div>
         <p class="module-desc">选课播放音频、对照 PDF 讲义跟读</p>
         <div class="module-meta num" id="meta-speaking-daily">跟读音频与讲义对照</div>
@@ -91,8 +116,8 @@
 
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      // Greeting with local date
       const now = new Date();
+      const nowMs = now.getTime();
       const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
       const hour = now.getHours();
       const greet = hour < 6 ? '夜深了，注意休息' : hour < 12 ? '上午好，开始今天的专注练习' : hour < 18 ? '下午好，保持节奏' : '晚上好，复盘今日所学';
@@ -100,14 +125,21 @@
       const greetEl = document.getElementById('today-greeting');
       if (greetEl) greetEl.textContent = `${dateStr} · ${greet}`;
 
-      // Render module SVG icons
       if (window.IeltsIcons) {
         document.querySelectorAll('.module-icon[data-icon]').forEach(el => {
           el.innerHTML = window.IeltsIcons.icon(el.dataset.icon, 18);
         });
       }
 
-      // Inspect localStorage for recent activity & module metadata (read-only, no personal leaks)
+      function dayKey(at) {
+        try {
+          return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date(at));
+        } catch (_) {
+          const d = new Date(at);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+      }
+
       function safeJson(key) {
         try {
           const raw = localStorage.getItem(key);
@@ -115,63 +147,230 @@
         } catch (_) { return null; }
       }
 
-      // Reading exam stats if cached
-      const readingRecords = safeJson('practice_records') || safeJson('exam_records') || [];
-      if (Array.isArray(readingRecords) && readingRecords.length > 0) {
-        const meta = document.getElementById('meta-reading-exam');
-        if (meta) meta.textContent = `已练 ${readingRecords.length} 次`;
+      function setBadge(id, text, tone) {
+        const el = document.getElementById(id);
+        if (!el || !text) return;
+        el.textContent = text;
+        el.className = 'module-badge num' + (tone ? ' is-' + tone : '');
+        el.hidden = false;
       }
 
-      // Writing cards stats if cached
-      const writingProgress = safeJson('ielts_writing_progress_v1') || safeJson('writing_study_state');
+      function setMeta(id, text) {
+        const el = document.getElementById(id);
+        if (el && text) el.textContent = text;
+      }
+
+      const today = dayKey(nowMs);
+
+      // 1. Reading Review (ielts.reading.recall.v1 / catalog / dailyPlan)
+      const readingState = safeJson('ielts.reading.recall.v1');
+      const readingProgress = (readingState && typeof readingState === 'object')
+        ? (readingState.progress || readingState.legacyProgress || {})
+        : {};
+      const readingCatalogRaw = safeJson('ielts.reading.catalog.v1');
+      const readingCatalogCount = Array.isArray(readingCatalogRaw)
+        ? readingCatalogRaw.filter(w => w && !w.deletedAt).length
+        : 0;
+      const readingDueWords = new Set();
+      const readingTodayWords = new Set();
+      const readingTrackedWords = new Set();
+      for (const [k, rec] of Object.entries(readingProgress)) {
+        if (!rec || typeof rec !== 'object') continue;
+        const wordId = String(k).split('::')[0];
+        if (rec.reviews > 0 || rec.phase === 'learning') {
+          readingTrackedWords.add(wordId);
+          if ((rec.due || 0) <= nowMs) readingDueWords.add(wordId);
+        }
+        const studiedToday = rec.dailyStamp === today ||
+          (Array.isArray(rec.history) && rec.history.some(h => h && h.rate !== 'skip' && h.at && dayKey(h.at) === today));
+        if (studiedToday) readingTodayWords.add(wordId);
+      }
+      const readingDueCount = readingDueWords.size;
+      const readingTodayCount = readingTodayWords.size;
+      if (readingDueCount > 0) {
+        setBadge('badge-reading-review', `${readingDueCount} 词待练`, 'due');
+      } else if (readingTrackedWords.size > 0) {
+        setBadge('badge-reading-review', '已清空', 'done');
+      }
+      if (readingTrackedWords.size > 0 || readingCatalogCount > 0) {
+        const total = readingCatalogCount || readingTrackedWords.size;
+        setMeta('meta-reading-review', `今日已练 ${readingTodayCount} · 词库 ${total} 词`);
+      }
+
+      // 2. Writing Cards (ielts-writing-progress-v1 / catalog)
+      const writingProgress = safeJson('ielts-writing-progress-v1') || {};
+      const writingCatalogRaw = safeJson('ielts-writing-catalog-v1');
+      const writingCatalogCount = Array.isArray(writingCatalogRaw)
+        ? writingCatalogRaw.filter(w => w && !w.deletedAt).length
+        : 0;
+      let writingDueCount = 0;
+      let writingTodayCount = 0;
+      let writingTrackedCount = 0;
       if (writingProgress && typeof writingProgress === 'object') {
-        const keys = Object.keys(writingProgress);
-        if (keys.length > 0) {
-          const meta = document.getElementById('meta-writing-cards');
-          if (meta) meta.textContent = `已记录 ${keys.length} 条词卡`;
+        for (const rec of Object.values(writingProgress)) {
+          if (!rec || typeof rec !== 'object') continue;
+          if (rec.reviews > 0 || rec.phase === 'learning') {
+            writingTrackedCount++;
+            if ((rec.due || 0) <= nowMs) writingDueCount++;
+          }
+          const studiedToday = rec.dailyStamp === today ||
+            (Array.isArray(rec.history) && rec.history.some(h => h && h.rate !== 'skip' && h.at && dayKey(h.at) === today));
+          if (studiedToday) writingTodayCount++;
         }
       }
-
-      // Reading review stats if cached
-      const readingStudy = safeJson('ielts_reading_study_v2') || safeJson('ielts_reading_study_v1');
-      if (readingStudy && typeof readingStudy === 'object') {
-        const keys = Object.keys(readingStudy);
-        if (keys.length > 0) {
-          const meta = document.getElementById('meta-reading-review');
-          if (meta) meta.textContent = `已复习 ${keys.length} 条`;
-        }
+      if (writingDueCount > 0) {
+        setBadge('badge-writing-cards', `${writingDueCount} 张待练`, 'due');
+      } else if (writingTrackedCount > 0) {
+        setBadge('badge-writing-cards', '已清空', 'done');
+      }
+      if (writingTrackedCount > 0 || writingCatalogCount > 0) {
+        const total = writingCatalogCount || writingTrackedCount;
+        setMeta('meta-writing-cards', `今日已练 ${writingTodayCount} · 共 ${total} 张词卡`);
       }
 
-      // Determine "continue last" candidate
-      const resumeCandidates = [];
-      if (Array.isArray(readingRecords) && readingRecords.length > 0) {
-        const last = readingRecords[readingRecords.length - 1];
+      // 3. Writing Class (ielts-writing-class-v1)
+      const wcData = safeJson('ielts-writing-class-v1');
+      let wcLessonCount = 0;
+      let wcDraftCount = 0;
+      let wcActiveTitle = '';
+      if (wcData && typeof wcData === 'object') {
+        const lessons = wcData.lessons && typeof wcData.lessons === 'object' ? wcData.lessons : {};
+        const drafts = wcData.drafts && typeof wcData.drafts === 'object' ? wcData.drafts : {};
+        wcLessonCount = Object.keys(lessons).length;
+        wcDraftCount = Object.values(drafts).filter(v => typeof v === 'string' && v.trim().length > 0).length;
+        if (wcData.active && lessons[wcData.active] && lessons[wcData.active].title) {
+          wcActiveTitle = String(lessons[wcData.active].title).trim();
+        }
+      }
+      if (wcDraftCount > 0) {
+        setBadge('badge-writing-class', `${wcDraftCount} 篇草稿`, 'warn');
+      } else if (wcLessonCount > 0) {
+        setBadge('badge-writing-class', `${wcLessonCount} 节课程`, '');
+      }
+      if (wcActiveTitle) {
+        setMeta('meta-writing-class', `当前：${wcActiveTitle}`);
+      } else if (wcLessonCount > 0) {
+        setMeta('meta-writing-class', `已保存 ${wcLessonCount} 节写作课`);
+      }
+
+      // 4. Speaking AI (ielts_speaking_v2_*)
+      const spDraft = safeJson('ielts_speaking_v2_draft');
+      const hasSpDraft = !!(spDraft && typeof spDraft === 'object' && Object.keys(spDraft).length > 0);
+      const spHistory = safeJson('ielts_speaking_v2_history');
+      const spHistoryCount = Array.isArray(spHistory) ? spHistory.length : 0;
+      const spPracticed = safeJson('ielts_speaking_v2_practiced');
+      const spPracticedCount = (spPracticed && typeof spPracticed === 'object') ? Object.keys(spPracticed).length : 0;
+      const spCurrentSet = (localStorage.getItem('ielts_speaking_v2_set') || '').trim();
+      if (hasSpDraft) {
+        setBadge('badge-speaking-ai', '未完成草稿', 'warn');
+      } else if (spHistoryCount > 0) {
+        setBadge('badge-speaking-ai', `已练 ${spHistoryCount} 次`, '');
+      }
+      if (spPracticedCount > 0 || spHistoryCount > 0) {
+        const parts = [];
+        if (spPracticedCount > 0) parts.push(`已练 ${spPracticedCount} 套`);
+        else parts.push(`已记录 ${spHistoryCount} 次`);
+        if (spCurrentSet) parts.push(`当前 ${spCurrentSet}`);
+        setMeta('meta-speaking-ai', parts.join(' · '));
+      }
+
+      // 5. Reading Exam (practice_records / exam_records)
+      const examRaw = safeJson('practice_records') || safeJson('exam_records') || [];
+      const examRecords = Array.isArray(examRaw) ? examRaw : [];
+      if (examRecords.length > 0) {
+        setBadge('badge-reading-exam', `已练 ${examRecords.length} 次`, '');
+        const last = examRecords[examRecords.length - 1];
         const ts = Date.parse(last && (last.date || last.endTime || last.timestamp)) || 0;
-        resumeCandidates.push({
-          ts,
-          tag: '继续上次 · 阅读机考',
-          title: '继续阅读机考练习',
-          desc: `累计完成 ${readingRecords.length} 次练习，打开阅读机考继续下一篇`,
-          href: './ielts-reading-exam/',
-        });
+        if (ts) {
+          const d = new Date(ts);
+          setMeta('meta-reading-exam', `最近练习 ${d.getMonth() + 1}/${d.getDate()} · 共 ${examRecords.length} 次`);
+        } else {
+          setMeta('meta-reading-exam', `本机已记录 ${examRecords.length} 次练习`);
+        }
       }
-      const lastLesson = localStorage.getItem('ielts_writing_class_last_id') || '';
-      if (lastLesson) {
-        resumeCandidates.push({
-          ts: Date.now() - 1000,
+
+      // Populate top 4-column Daily Summary Strip
+      const todayDoneTotal = readingTodayCount + writingTodayCount;
+      const sessionsTotal = spHistoryCount + examRecords.length;
+      document.getElementById('stat-today-done').textContent = String(todayDoneTotal);
+      document.getElementById('stat-reading-due').textContent = String(readingDueCount);
+      document.getElementById('stat-writing-due').textContent = String(writingDueCount);
+      document.getElementById('stat-sessions').textContent = String(sessionsTotal);
+      if (readingDueCount > 0) document.getElementById('stat-reading-due-box').classList.add('is-accent');
+      if (writingDueCount > 0) document.getElementById('stat-writing-due-box').classList.add('is-accent');
+
+      // Priority-driven Resume / Next Action card
+      let action = null;
+      if (hasSpDraft) {
+        const setLabel = spDraft.setId || spCurrentSet || '当前套题';
+        action = {
+          tag: '未完成草稿 · 雅思口语',
+          badgeClass: 'ui-badge ui-badge--warning',
+          title: `继续 ${setLabel} 口语模拟`,
+          desc: '检测到未提交的口语练习草稿，回到当前题目继续作答',
+          cta: '继续作答',
+          href: './ielts-speaking-ai/',
+        };
+      } else if (readingDueCount > 0) {
+        action = {
+          tag: '今日待练 · 阅读复习',
+          badgeClass: 'ui-badge ui-badge--primary',
+          title: `还有 ${readingDueCount} 个阅读词到期`,
+          desc: readingTodayCount > 0
+            ? `今日已练 ${readingTodayCount} 词，继续清掉剩余到期词保持手感`
+            : '先完成今日到期的间隔复习，巩固原句语境与同义替换',
+          cta: '开始复习',
+          href: './ielts-reading/',
+        };
+      } else if (writingDueCount > 0) {
+        action = {
+          tag: '今日待练 · 写作词卡',
+          badgeClass: 'ui-badge ui-badge--primary',
+          title: `还有 ${writingDueCount} 张写作词卡待复习`,
+          desc: writingTodayCount > 0
+            ? `今日已练 ${writingTodayCount} 张，继续完成剩余高频表达与改错句`
+            : '看中文回忆英文表达，巩固写作搭配与语法准确度',
+          cta: '开始复习',
+          href: './ielts-writing/',
+        };
+      } else if (wcDraftCount > 0 || wcActiveTitle) {
+        action = {
           tag: '继续上次 · 写作课堂',
-          title: '继续当前写作课稿件',
-          desc: '回到编辑器继续修改或核对批注',
+          badgeClass: 'ui-badge ui-badge--primary',
+          title: wcActiveTitle ? `继续「${wcActiveTitle}」稿件` : '继续当前写作课稿件',
+          desc: '回到分栏编辑器继续打磨初稿或逐条核对批注',
+          cta: '打开课堂',
           href: './ielts-writing-class/',
-        });
+        };
+      } else if (todayDoneTotal > 0) {
+        action = {
+          tag: '今日已完成',
+          badgeClass: 'ui-badge ui-badge--success',
+          title: '到期词卡已全部清空',
+          desc: `今日已复习 ${todayDoneTotal} 项，可以挑一篇阅读机考或口语套题加练`,
+          cta: '去做机考',
+          href: './ielts-reading-exam/',
+        };
+      } else if (examRecords.length > 0) {
+        action = {
+          tag: '继续上次 · 阅读机考',
+          badgeClass: 'ui-badge ui-badge--primary',
+          title: '继续阅读机考练习',
+          desc: `本机已记录 ${examRecords.length} 次练习，打开阅读机考继续下一篇`,
+          cta: '继续练习',
+          href: './ielts-reading-exam/',
+        };
       }
-      if (resumeCandidates.length > 0) {
-        resumeCandidates.sort((a, b) => b.ts - a.ts);
-        const top = resumeCandidates[0];
-        document.getElementById('resume-tag').textContent = top.tag;
-        document.getElementById('resume-title').textContent = top.title;
-        document.getElementById('resume-desc').textContent = top.desc;
-        document.getElementById('resume-cta').href = top.href;
+
+      if (action) {
+        const tagEl = document.getElementById('resume-tag');
+        tagEl.textContent = action.tag;
+        tagEl.className = action.badgeClass;
+        document.getElementById('resume-title').textContent = action.title;
+        document.getElementById('resume-desc').textContent = action.desc;
+        const ctaEl = document.getElementById('resume-cta');
+        ctaEl.textContent = action.cta;
+        ctaEl.href = action.href;
       }
 
       if (window.IeltsUI) window.IeltsUI.refreshCloudStatus();

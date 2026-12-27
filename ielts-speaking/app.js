@@ -101,7 +101,7 @@ function showCourses() {
   select.value = activeDay || '';
   el('refresh-course').hidden = !onlineCourses.has(activeDay) || !hasLocalCourse(activeDay);
   select.disabled = opening || !days.length;
-  if (!days.length) courseStatus('在下方课程管理连接 GitHub 或导入课程。');
+  if (!days.length) courseStatus('在下方「课程库与本机导入」连接课程库或导入本机课程。');
   else if (!opening) courseStatus('');
 }
 
