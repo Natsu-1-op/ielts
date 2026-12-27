@@ -431,6 +431,13 @@ function updateRestore() {
   $('restore').hidden = !last || !last.draft || $('draft').value === last.draft;
 }
 
+function wordTargetForPreset() {
+  const sec = Number($('timer-preset') && $('timer-preset').value || 0);
+  if (sec === 1200) return 150;
+  if (sec === 2400) return 250;
+  return 0;
+}
+
 function updateCount() {
   const text = $('draft').value;
   const empty = !text.trim();
@@ -438,7 +445,14 @@ function updateCount() {
   if ($('gh-submit-lesson')) $('gh-submit-lesson').disabled = empty;
   const words = countWords(text);
   const sentences = countSentences(text);
-  $('count').textContent = sentences + ' 句 · ' + words + ' 词';
+  const target = wordTargetForPreset();
+  if (target > 0) {
+    $('count').textContent = sentences + ' 句 · ' + words + ' / ' + target + ' 词';
+    $('count').classList.toggle('is-target-met', words >= target);
+  } else {
+    $('count').textContent = sentences + ' 句 · ' + words + ' 词';
+    $('count').classList.remove('is-target-met');
+  }
 }
 
 function render() {
@@ -586,6 +600,7 @@ $('timer-preset').onchange = event => {
   state.alerted = false;
   saveTimers();
   syncTimerUI();
+  updateCount();
 };
 timerInterval = setInterval(syncTimerUI, 250);
 $('restore').onclick = () => {

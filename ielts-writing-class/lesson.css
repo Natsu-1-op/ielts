@@ -276,6 +276,16 @@ details.assignment:not([open]) .assignment-summary::after { content: "+"; }
   font-size: var(--fs-sm);
   line-height: 1.55;
 }
+.manual-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+}
+#count.is-target-met {
+  color: var(--success);
+  font-weight: 600;
+}
 
 @media (max-width: 899px) {
   #review {

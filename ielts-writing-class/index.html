@@ -21,14 +21,14 @@
   <link rel="stylesheet" href="../shared/ui/components.css?v=4">
   <link rel="stylesheet" href="../shared/ui/shell.css?v=6">
   <link rel="stylesheet" href="../ielts-writing/style.css?v=6">
-  <link rel="stylesheet" href="lesson.css?v=11">
+  <link rel="stylesheet" href="lesson.css?v=12">
   <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="../shared/ui/icons.js?v=5"></script>
   <script defer src="../shared/ui/shell.js?v=7"></script>
   <script defer src="../ielts-writing/sync-core.js"></script>
   <script defer src="../ielts-writing/firebase-config.js"></script>
   <script defer src="../ielts-writing/cloud.js?v=2"></script>
-  <script defer src="lesson.js?v=11"></script>
+  <script defer src="lesson.js?v=12"></script>
 </head>
 <body data-shell-page="writing-class" data-shell-title="写作课堂" data-shell-base="../" data-shell-width="full">
   <div hidden aria-hidden="true">
@@ -61,16 +61,18 @@
         </label>
         <div class="actions toolbar-actions">
           <button id="gh-refresh-lesson" type="button" hidden>刷新批注</button>
-          <button id="paste-clipboard" type="button">一键粘贴批注</button>
-          <button id="load" type="button">导入文件</button>
           <button id="export" type="button" hidden style="display:none">导出记录</button>
           <input id="file" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
       <details class="reference" id="paste-panel">
-        <summary>手动粘贴聊天里的 JSON</summary>
+        <summary>手动导入</summary>
+        <div class="manual-import-actions">
+          <button id="paste-clipboard" type="button">一键粘贴批注</button>
+          <button id="load" type="button">导入文件</button>
+        </div>
         <form id="paste">
-          <label for="payload" class="sub">可直接粘贴整段 JSON（含 ```json 代码块也会自动识别）</label>
+          <label for="payload" class="sub">粘贴 JSON 批注</label>
           <textarea id="payload" rows="4" spellcheck="false" required></textarea>
           <div class="actions"><button class="primary" type="submit">载入批注</button></div>
         </form>
