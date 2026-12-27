@@ -171,42 +171,71 @@
     style.textContent = `
       .ib-overlay {
         position: fixed; inset: 0; z-index: 99999;
-        background: rgba(26, 29, 35, .48); backdrop-filter: blur(6px);
+        background: rgba(10, 11, 14, .45);
         display: flex; align-items: center; justify-content: center;
-        padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+        padding: 16px;
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
       }
       .ib-card {
-        width: 100%; max-width: 430px; background: var(--surface, #ffffff); color: var(--text, #1a1d23);
-        border: 1px solid var(--border, #e6e1d6); border-top: 3px solid var(--accent-red, #b81c24);
-        border-radius: 12px; padding: 24px 24px 20px;
-        box-shadow: 0 18px 48px rgba(26, 29, 35, .18);
+        width: 100%; max-width: 440px;
+        background: var(--surface, #ffffff); color: var(--text, #111318);
+        border: 1px solid var(--border, #e3e5ea);
+        border-radius: var(--radius-lg, 12px);
+        padding: 24px;
+        box-shadow: var(--shadow-lg, 0 16px 40px rgba(16, 18, 24, .16));
       }
       .ib-card h2 {
-        margin: 0 0 8px; font-size: 19px; font-weight: 700; letter-spacing: .03em;
-        font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+        margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600;
+        letter-spacing: -0.01em; color: var(--text, #111318);
       }
-      .ib-card p { margin: 0 0 12px; font-size: 13px; color: var(--text-2, #4e5562); line-height: 1.6; }
+      .ib-card p { margin: 0 0 14px; font-size: 13px; color: var(--text-2, #4a4f5c); line-height: 1.6; }
       .ib-card code {
-        padding: 1px 5px; border-radius: 4px; background: var(--sunken, #f1eee6);
-        font-size: 12px; color: var(--primary, #004b8d);
+        padding: 1px 6px; border-radius: 5px; background: var(--surface-2, #f2f3f5);
+        font-size: 12px; color: var(--primary-text, #4b56c0);
+        font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
       }
-      .ib-card label { display: block; font-size: 12px; font-weight: 600; margin: 11px 0 5px; color: var(--text-2, #4e5562); }
+      .ib-card label { display: block; font-size: 12px; font-weight: 500; margin: 12px 0 6px; color: var(--text-2, #4a4f5c); }
+      .ib-input-wrap { position: relative; display: flex; align-items: center; }
       .ib-card input {
-        width: 100%; box-sizing: border-box; padding: 9px 11px;
-        border: 1px solid var(--line-2, #d6d0c2); border-radius: 8px; font-size: 14px; outline: none;
-        background: var(--surface, #ffffff); color: var(--text, #1a1d23);
+        width: 100%; box-sizing: border-box; height: 36px; padding: 0 11px;
+        border: 1px solid var(--border-strong, #cfd3da); border-radius: var(--radius, 8px);
+        font-size: 14px; outline: none;
+        background: var(--surface, #ffffff); color: var(--text, #111318);
+        transition: border-color 120ms ease, box-shadow 120ms ease;
       }
-      .ib-card input:focus { border-color: var(--primary, #004b8d); box-shadow: 0 0 0 3px rgba(0, 75, 141, .12); }
-      .ib-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+      .ib-input-wrap input { padding-right: 54px; }
+      .ib-toggle-vis {
+        position: absolute; right: 6px; height: 26px; padding: 0 8px;
+        border: none; border-radius: 6px; background: transparent;
+        color: var(--text-2, #4a4f5c); font-size: 12px; font-weight: 500; cursor: pointer;
+      }
+      .ib-toggle-vis:hover { background: var(--surface-hover, #eef0f3); color: var(--text, #111318); }
+      .ib-card input:focus {
+        border-color: var(--primary, #5e6ad2);
+        box-shadow: 0 0 0 3px var(--primary-ring, rgba(94, 106, 210, .35));
+      }
+      .ib-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
       .ib-btn {
-        padding: 8px 15px; border-radius: 8px; border: 1px solid var(--line-2, #d6d0c2);
-        background: var(--sunken, #f1eee6); color: var(--text-2, #4e5562); font-size: 13px; font-weight: 500; cursor: pointer;
+        height: 34px; padding: 0 14px; border-radius: var(--radius, 8px);
+        border: 1px solid var(--border-strong, #cfd3da);
+        background: var(--surface, #ffffff); color: var(--text, #111318);
+        font-size: 14px; font-weight: 500; cursor: pointer;
+        transition: background 120ms ease, transform 120ms ease;
       }
-      .ib-btn:hover { background: var(--hover, #f4f1ea); color: var(--text, #1a1d23); }
-      .ib-btn.primary { background: var(--primary, #004b8d); border-color: var(--primary, #004b8d); color: #fff; font-weight: 600; }
-      .ib-btn.primary:hover { background: var(--primary-hover, #003a70); }
-      .ib-btn:disabled { opacity: .6; cursor: not-allowed; }
-      .ib-err { margin-top: 8px; font-size: 12px; color: var(--accent-red, #b81c24); min-height: 16px; }
+      .ib-btn:hover { background: var(--surface-hover, #eef0f3); }
+      .ib-btn:active:not(:disabled) { transform: scale(.98); }
+      .ib-btn.primary {
+        background: var(--primary, #5e6ad2); border-color: var(--primary, #5e6ad2);
+        color: #ffffff;
+      }
+      .ib-btn.primary:hover { background: var(--primary-hover, #4f5bc4); border-color: var(--primary-hover, #4f5bc4); }
+      .ib-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .ib-err { margin-top: 8px; font-size: 12px; color: var(--danger, #d6363c); min-height: 16px; }
+      @media (max-width: 639px) {
+        .ib-overlay { align-items: flex-end; padding: 0; }
+        .ib-card { max-width: 100%; border-radius: 12px 12px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+        .ib-card input { font-size: 16px; height: 44px; }
+      }
     `;
     document.head.appendChild(style);
   }
@@ -219,14 +248,19 @@
       const overlay = document.createElement('div');
       overlay.id = 'ib-login-overlay';
       overlay.className = 'ib-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
       overlay.innerHTML = `
         <div class="ib-card">
-          <h2>连接雅思私有云端库</h2>
-          <p>输入仅授权 <code>${getRepo()}</code>（<code>Contents: Read and write</code>）的 GitHub Fine-grained Token。登录一次即可同时同步<strong>阅读机考、口语 AI 与写作课堂</strong>。</p>
+          <h2>连接雅思私有库</h2>
+          <p>输入仅授权 <code>${getRepo()}</code>（<code>Contents: Read and write</code>）的 GitHub Fine-grained Token。连接后可同步阅读机考、口语 AI 与写作课堂。</p>
           <label for="ib-repo">私有仓库</label>
           <input id="ib-repo" type="text" value="${getRepo()}" autocomplete="off">
           <label for="ib-token">GitHub Token</label>
-          <input id="ib-token" type="password" placeholder="github_pat_..." autocomplete="off">
+          <div class="ib-input-wrap">
+            <input id="ib-token" type="password" placeholder="github_pat_..." autocomplete="off">
+            <button type="button" class="ib-toggle-vis" id="ib-toggle-vis">显示</button>
+          </div>
           <div id="ib-err" class="ib-err"></div>
           <div class="ib-actions">
             <button type="button" class="ib-btn" id="ib-cancel">取消</button>
@@ -237,12 +271,23 @@
       document.body.appendChild(overlay);
       const repoInput = overlay.querySelector('#ib-repo');
       const tokenInput = overlay.querySelector('#ib-token');
+      const toggleVis = overlay.querySelector('#ib-toggle-vis');
       const errEl = overlay.querySelector('#ib-err');
       const okBtn = overlay.querySelector('#ib-ok');
       const cancelBtn = overlay.querySelector('#ib-cancel');
       tokenInput.focus();
 
+      toggleVis.addEventListener('click', () => {
+        const showing = tokenInput.type === 'text';
+        tokenInput.type = showing ? 'password' : 'text';
+        toggleVis.textContent = showing ? '显示' : '隐藏';
+      });
+
+      const onKey = e => { if (e.key === 'Escape') close(false); };
+      document.addEventListener('keydown', onKey);
+
       const close = ok => {
+        document.removeEventListener('keydown', onKey);
         overlay.remove();
         resolve(ok);
       };
