@@ -19,8 +19,8 @@
   <link rel="stylesheet" href="../shared/ui/tokens.css?v=4">
   <link rel="stylesheet" href="../shared/ui/components.css?v=4">
   <link rel="stylesheet" href="../shared/ui/shell.css?v=6">
-  <link rel="stylesheet" href="../ielts-writing/style.css?v=4">
-  <link rel="stylesheet" href="lesson.css?v=9">
+  <link rel="stylesheet" href="../ielts-writing/style.css?v=6">
+  <link rel="stylesheet" href="lesson.css?v=10">
   <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="../shared/ui/icons.js?v=5"></script>
   <script defer src="../shared/ui/shell.js?v=6"></script>
@@ -30,26 +30,25 @@
   <script defer src="lesson.js?v=10"></script>
 </head>
 <body data-shell-page="writing-class" data-shell-title="写作课堂" data-shell-base="../" data-shell-width="full">
+  <div hidden aria-hidden="true">
+    <div id="cloud-panel">
+      <output aria-live="polite">正在连接…</output>
+      <button data-sync type="button">立即同步</button>
+      <button data-conflicts type="button" hidden>下载冲突草稿副本</button>
+    </div>
+  </div>
   <main class="wrap">
     <header class="page-head">
       <div class="page-head-text">
+        <div class="eyebrow">WRITING CLASS</div>
         <h1 class="page-title">写作课堂</h1>
         <p class="page-desc">计时写作、四行中文理由链与逐条批注改稿</p>
       </div>
       <div class="page-actions">
+        <span id="cloudStatus" class="cloud-state" role="status">正在连接…</span>
         <button class="primary" id="gh-load-lesson" type="button">云端加载当前课</button>
       </div>
     </header>
-
-    <div class="top-bar">
-      <details class="reference cloud-inline" id="cloud-panel">
-        <summary>Firebase 草稿同步 <output aria-live="polite">正在连接…</output></summary>
-        <div class="actions">
-          <button data-sync type="button">立即同步</button>
-          <button data-conflicts type="button" hidden>下载冲突草稿副本</button>
-        </div>
-      </details>
-    </div>
 
     <p id="status" role="status" class="sub status-banner"></p>
 
@@ -148,5 +147,15 @@
       </section>
     </section>
   </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.IeltsUI && window.IeltsUI.registerMoreMenuItems) {
+        window.IeltsUI.registerMoreMenuItems([
+          { label: '立即同步草稿', icon: 'refresh-cw', onClick: function () { var b = document.querySelector('#cloud-panel [data-sync]'); if (b) b.click(); } }
+        ]);
+      }
+    });
+  </script>
 </body>
 </html>

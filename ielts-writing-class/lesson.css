@@ -2,9 +2,21 @@
 .wrap { width: min(100%, 1080px); }
 h2 { margin-bottom: var(--sp-2); }
 
-.top-bar { margin-bottom: var(--sp-3); }
-.cloud-inline { border-top: 0; margin-top: 0; }
-.cloud-inline > summary { min-height: 32px; font-size: var(--fs-xs); color: var(--text-3); }
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  flex-wrap: wrap;
+}
+.page-head-text .eyebrow { margin-bottom: 4px; }
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
 
 .status-banner {
   margin: 0 0 var(--sp-4);

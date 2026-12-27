@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f7f8fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" href="data:,">
-  <title>雅思口语 · 逐题过关</title>
+  <title>雅思口语 · IELTS Study</title>
   <script>
     (function () {
       try {
@@ -26,24 +26,27 @@
   <link rel="stylesheet" href="../shared/ui/tokens.css?v=4">
   <link rel="stylesheet" href="../shared/ui/components.css?v=4">
   <link rel="stylesheet" href="../shared/ui/shell.css?v=6">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <script defer src="../shared/ui/icons.js?v=5"></script>
   <script defer src="../shared/ui/shell.js?v=6"></script>
   <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="app.js?v=15"></script>
 </head>
 <body data-shell-page="speaking-ai" data-shell-title="雅思口语" data-shell-base="../">
+  <div hidden aria-hidden="true">
+    <button id="btn-cloud-sync" type="button">云同步</button>
+  </div>
   <main id="app">
-    <div class="speaking-toolbar">
+    <section class="intro speaking-toolbar">
       <div class="speaking-toolbar-title">
-        <span class="eyebrow">AI SPEAKING COACH</span>
+        <div class="eyebrow">AI SPEAKING COACH</div>
+        <h1 class="speaking-h1">雅思口语，<span>逐题过关。</span></h1>
       </div>
       <div class="top-actions">
-        <button id="btn-cloud-sync" class="pill" type="button">云同步</button>
         <button id="btn-sets" class="pill" type="button">题库</button>
         <button id="btn-history" class="pill" type="button">历史</button>
       </div>
-    </div>
+    </section>
 
     <!-- 首页 -->
     <section id="view-home" class="view">
@@ -72,7 +75,7 @@
         <div class="row-between">
           <div class="min0">
             <p class="eyebrow">本套题</p>
-            <h1 id="set-title" class="set-title">加载题库中…</h1>
+            <h2 id="set-title" class="set-title">加载题库中…</h2>
             <p id="set-sub" class="sub">正在读取 20 套剑雅真题</p>
           </div>
           <button id="btn-random" class="ghost small" type="button">随机未练</button>
@@ -263,5 +266,15 @@
   </section>
 
   <div id="toast" class="toast" aria-live="polite"></div>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.IeltsUI && window.IeltsUI.registerMoreMenuItems) {
+        window.IeltsUI.registerMoreMenuItems([
+          { label: '云端同步口语记录', icon: 'refresh-cw', onClick: function () { var b = document.getElementById('btn-cloud-sync'); if (b) b.click(); } },
+          { label: '模型与语音设置', icon: 'settings', onClick: function () { var b = document.getElementById('btn-settings'); if (b) b.click(); } }
+        ]);
+      }
+    });
+  </script>
 </body>
 </html>

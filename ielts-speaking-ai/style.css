@@ -53,12 +53,25 @@
 
 /* ---------- 页面操作栏 ---------- */
 .speaking-toolbar {
-  max-width: 600px;
-  margin: 0 auto var(--sp-3);
+  max-width: 680px;
+  margin: 0 auto var(--sp-4);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-3);
+}
+
+.speaking-h1 {
+  font-size: var(--fs-2xl);
+  line-height: 1.25;
+  margin: 4px 0 0 !important;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.speaking-h1 span {
+  color: var(--primary-text);
 }
 
 .top-actions {
@@ -68,7 +81,7 @@
 }
 
 .pill {
-  padding: 5px 12px;
+  padding: 6px 12px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--border) !important;
@@ -94,7 +107,7 @@
 
 /* ---------- 视图布局 ---------- */
 .view {
-  max-width: 600px;
+  max-width: 680px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;

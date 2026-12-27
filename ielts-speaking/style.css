@@ -6,11 +6,15 @@
 [hidden] { display: none !important; }
 
 .wrap {
-  width: min(100%, 720px);
+  width: min(100%, 680px);
   margin-inline: auto;
 }
 
 .daily-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--sp-4);
   margin-bottom: var(--sp-4);
 }
 
@@ -29,6 +33,32 @@
   line-height: 1.25;
   font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+.daily-head h1 span {
+  color: var(--primary-text);
+}
+
+.cloud-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.cloud-state::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
 }
 
 .card {
@@ -246,19 +276,28 @@ audio {
   height: auto;
 }
 
-/* ---------- Management ---------- */
+/* ---------- Management (.help-area) ---------- */
+.help-area {
+  margin-top: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 0 var(--sp-4);
+}
+
 .management {
   border-top: 0;
-  margin-top: var(--sp-4);
+  margin-top: 0;
 }
 
 .management > summary {
-  padding-inline: 2px;
+  min-height: 46px;
   color: var(--text-2);
+  font-weight: 500;
 }
 
 .management-card {
-  margin-top: var(--sp-2);
+  padding: 0 0 var(--sp-4);
 }
 
 .management-card label {

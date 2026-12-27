@@ -263,6 +263,7 @@ const repositoryAPI = 'https://api.github.com/repos/Natsu-1-op/ielts-speaking-ma
 const sessionKey = 'ielts-speaking-read-token';
 let accessToken = '';
 const remoteStatus = text => { el('remote-status').textContent = text; };
+const syncCloudBadge = text => { const b = el('cloudStatus'); if (b) b.textContent = text; };
 
 async function github(path, token, accept = 'application/vnd.github+json') {
   const response = await fetch(repositoryAPI + path, {
@@ -277,18 +278,18 @@ async function github(path, token, accept = 'application/vnd.github+json') {
   return response;
 }
 
-el('connect').onsubmit = async event => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector('button');
+async function connectWithToken(token, {silent = false, persistSession = true} = {}) {
+  const button = el('connect').querySelector('button');
   button.disabled = true;
-  const token = el('token').value.trim();
-  if (!token.startsWith('github_pat_')) {
-    remoteStatus('请输入 GitHub 的细粒度访问令牌。');
+  if (!token.startsWith('github_pat_') && !token.startsWith('ghp_')) {
+    if (!silent) remoteStatus('请输入有效的 GitHub 访问令牌。');
     button.disabled = false;
-    return;
+    return false;
   }
-  remoteStatus('正在读取课程目录…');
-  if (!activeDay) courseStatus('正在读取 GitHub 课程…');
+  if (!silent) {
+    remoteStatus('正在读取课程目录…');
+    if (!activeDay) courseStatus('正在读取 GitHub 课程…');
+  }
   try {
     const response = await github('/contents/packs', token);
     const files = await response.json();
@@ -296,17 +297,27 @@ el('connect').onsubmit = async event => {
     if (!courses.length) throw new Error('仓库里没有找到课程。');
     onlineCourses = new Map(courses.map(file => [Number(file.name.match(/\d+/)[0]), file.sha]));
     accessToken = token;
-    sessionStorage.setItem(sessionKey, token);
+    if (persistSession) sessionStorage.setItem(sessionKey, token);
     el('token').value = '';
     el('connect').hidden = true;
     el('connected').hidden = false;
     el('management').open = false;
     remoteStatus('');
+    syncCloudBadge('课程库已连接 · ' + courses.length + ' 课');
     showCourses();
+    return true;
   } catch (error) {
-    remoteStatus(error instanceof TypeError ? '连接失败，请检查网络后重试。' : error.message);
-    if (!activeDay) courseStatus('请在课程管理检查 GitHub 连接。');
+    if (!silent) {
+      remoteStatus(error instanceof TypeError ? '连接失败，请检查网络后重试。' : error.message);
+      if (!activeDay) courseStatus('请在下方「课程库与本机导入」检查连接。');
+    }
+    return false;
   } finally { button.disabled = false; }
+}
+
+el('connect').onsubmit = async event => {
+  event.preventDefault();
+  await connectWithToken(el('token').value.trim(), {silent: false, persistSession: true});
 };
 
 el('days').onchange = async event => {
@@ -357,11 +368,14 @@ el('disconnect').onclick = () => {
   el('connected').hidden = true;
   el('connect').hidden = false;
   remoteStatus('');
+  syncCloudBadge('本机课程');
   showCourses();
 };
 
 const savedToken = sessionStorage.getItem(sessionKey);
+const sharedToken = safeGet('ielts_reading_bank_token');
 if (savedToken && navigator.onLine) {
-  el('token').value = savedToken;
-  el('connect').requestSubmit();
+  connectWithToken(savedToken, {silent: false, persistSession: true});
+} else if (sharedToken && navigator.onLine) {
+  connectWithToken(sharedToken, {silent: true, persistSession: false});
 }

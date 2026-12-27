@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f8fa">
-  <title>一天一点 · 口语跟读</title>
+  <title>一天一点 · IELTS Study</title>
   <script>
     (function () {
       try {
@@ -24,20 +24,22 @@
   <link rel="stylesheet" href="../shared/ui/tokens.css?v=4">
   <link rel="stylesheet" href="../shared/ui/components.css?v=4">
   <link rel="stylesheet" href="../shared/ui/shell.css?v=6">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="../shared/ui/icons.js?v=5"></script>
   <script defer src="../shared/ui/shell.js?v=6"></script>
   <script defer src="fflate.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body data-shell-page="speaking-daily" data-shell-title="一天一点" data-shell-base="../">
   <main class="wrap">
-    <div class="daily-head">
+    <section class="intro daily-head">
       <div>
         <div class="eyebrow">DAILY SHADOWING</div>
-        <h1>一天一点 · 口语跟读</h1>
+        <h1>一天一点，<span>每天跟读。</span></h1>
       </div>
-    </div>
+      <span id="cloudStatus" class="cloud-state" role="status">本机课程</span>
+    </section>
 
     <section class="card" aria-label="口语跟读">
       <div class="selectors">
@@ -83,40 +85,42 @@
       </div>
     </section>
 
-    <details id="management" class="reference management">
-      <summary>课程管理</summary>
-      <div class="card management-card">
-        <form id="connect">
-          <label for="token">GitHub 只读令牌</label>
-          <div class="row">
-            <input id="token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…">
-            <button class="primary">连接课程库</button>
+    <div class="help-area">
+      <details id="management" class="reference management">
+        <summary>课程库与本机导入</summary>
+        <div class="management-card">
+          <form id="connect">
+            <label for="token">独立课程库令牌（如私有库令牌无权限读取 ielts-speaking-materials 时填写）</label>
+            <div class="row">
+              <input id="token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…">
+              <button class="primary">连接课程库</button>
+            </div>
+            <p class="sub">默认会尝试复用已连接的私有库令牌；打开过的课程可离线练习。</p>
+            <details class="reference token-help">
+              <summary>如何创建只读令牌</summary>
+              <p class="sub">仅选 <code>ielts-speaking-materials</code> 仓库，权限设为 <code>Contents: Read-only</code>。</p>
+              <p><a href="https://github.com/settings/personal-access-tokens/new?name=IELTS+Speaking&amp;target_name=Natsu-1-op&amp;contents=read" target="_blank" rel="noopener">创建 GitHub 令牌</a></p>
+            </details>
+          </form>
+          <div class="row" id="connected" hidden>
+            <span class="connected-badge">已连接课程库</span>
+            <button type="button" id="refresh-course" hidden>重新获取本课</button>
+            <button type="button" id="disconnect">断开课程库</button>
           </div>
-          <p class="sub">令牌保留在当前标签页。打开过的课程可以离线练习。</p>
-          <details class="reference token-help">
-            <summary>如何创建令牌</summary>
-            <p class="sub">仅选 <code>ielts-speaking-materials</code> 仓库，权限设为 <code>Contents: Read-only</code>。</p>
-            <p><a href="https://github.com/settings/personal-access-tokens/new?name=IELTS+Speaking&amp;target_name=Natsu-1-op&amp;contents=read" target="_blank" rel="noopener">创建 GitHub 令牌</a></p>
+          <p id="remote-status" class="sub" role="status"></p>
+          <details class="reference">
+            <summary>从本机导入</summary>
+            <div class="row">
+              <button id="pick" type="button">选择 ZIP、MP3 或 PDF</button>
+              <button id="folder" type="button">选择文件夹</button>
+            </div>
+            <input hidden id="files" type="file" multiple accept=".zip,.mp3,.pdf">
+            <input hidden id="folders" type="file" multiple webkitdirectory>
+            <p id="msg" class="sub" role="status"></p>
           </details>
-        </form>
-        <div class="row" id="connected" hidden>
-          <span class="connected-badge">已连接 GitHub</span>
-          <button type="button" id="refresh-course" hidden>重新获取本课</button>
-          <button type="button" id="disconnect">断开连接</button>
         </div>
-        <p id="remote-status" class="sub" role="status"></p>
-        <details class="reference">
-          <summary>从本机导入</summary>
-          <div class="row">
-            <button id="pick" type="button">选择 ZIP、MP3 或 PDF</button>
-            <button id="folder" type="button">选择文件夹</button>
-          </div>
-          <input hidden id="files" type="file" multiple accept=".zip,.mp3,.pdf">
-          <input hidden id="folders" type="file" multiple webkitdirectory>
-          <p id="msg" class="sub" role="status"></p>
-        </details>
-      </div>
-    </details>
+      </details>
+    </div>
   </main>
 
   <script>

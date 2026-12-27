@@ -89,21 +89,6 @@
     </nav>
   </section>
 
-  <section class="page-section" aria-label="云端连接状态">
-    <div class="ui-card cloud-card" id="hub-cloud-card">
-      <div class="cloud-card-left">
-        <span class="ui-status-dot" id="hub-cloud-dot"></span>
-        <div class="cloud-card-text">
-          <div class="cloud-card-title" id="hub-cloud-title">未连接私有库</div>
-          <div class="cloud-card-sub" id="hub-cloud-sub">连接 GitHub 私有库后，阅读机考、写作课堂与口语记录会自动同步</div>
-        </div>
-      </div>
-      <div class="cloud-card-actions">
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" id="hub-cloud-btn">连接私有库</button>
-      </div>
-    </div>
-  </section>
-
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       // Greeting with local date
@@ -189,60 +174,7 @@
         document.getElementById('resume-cta').href = top.href;
       }
 
-      // Cloud connection card
-      const bank = window.IeltsBank;
-      const dot = document.getElementById('hub-cloud-dot');
-      const title = document.getElementById('hub-cloud-title');
-      const sub = document.getElementById('hub-cloud-sub');
-      const btn = document.getElementById('hub-cloud-btn');
-
-      function renderCloudCard() {
-        if (!bank) return;
-        const on = bank.isAuthenticated();
-        dot.className = 'ui-status-dot' + (on ? ' is-ok' : '');
-        if (on) {
-          const repoName = bank.getRepo();
-          const lastSync = localStorage.getItem('ielts_last_cloud_sync') || '';
-          title.textContent = `已连接私有库 · ${repoName.split('/').pop()}`;
-          sub.textContent = lastSync ? `仓库 ${repoName} · 最近同步 ${lastSync}` : `仓库 ${repoName} · 阅读、写作与口语均可自动同步`;
-          btn.textContent = '断开连接';
-          btn.className = 'ui-btn ui-btn--ghost ui-btn--sm';
-        } else {
-          title.textContent = '未连接私有库';
-          sub.textContent = '连接 GitHub 私有库后，阅读机考、写作课堂与口语记录会自动同步';
-          btn.textContent = '连接私有库';
-          btn.className = 'ui-btn ui-btn--secondary ui-btn--sm';
-        }
-        if (window.IeltsUI) window.IeltsUI.refreshCloudStatus();
-      }
-
-      if (btn && bank) {
-        btn.addEventListener('click', async () => {
-          if (bank.isAuthenticated()) {
-            const ok = window.IeltsUI
-              ? await window.IeltsUI.confirm({
-                  title: '断开私有库连接',
-                  description: '将清除本机保存的 GitHub Token，不会影响云端数据。',
-                  confirmText: '断开连接',
-                  danger: true,
-                })
-              : true;
-            if (!ok) return;
-            bank.setToken('');
-            renderCloudCard();
-            if (window.IeltsUI) window.IeltsUI.toast('已断开私有库连接', 'info');
-          } else {
-            const ok = await bank.showLoginDialog();
-            if (ok) {
-              renderCloudCard();
-              if (window.IeltsUI) window.IeltsUI.toast('私有库连接成功', 'success');
-            }
-          }
-        });
-      }
-
-      document.addEventListener('ielts:cloud-changed', renderCloudCard);
-      renderCloudCard();
+      if (window.IeltsUI) window.IeltsUI.refreshCloudStatus();
     });
   </script>
 </body>
