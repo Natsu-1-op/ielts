@@ -94,12 +94,10 @@
 
   <div class="help-area">
     <details class="reference"><summary>最近的组次回顾</summary><p class="sub">保留最近10组，联网后跨设备同步；点开组次和表达查看原句与拓展。</p><p id="groupSyncStatus" class="sub" role="status">正在连接组次记录…</p><div id="recentGroupList"></div></details>
-    <details class="reference"><summary>建议怎么练？</summary><p>先用原句认义回顾语境，再用原句填空或中文回忆英文练习提取。较熟后练拓展语境；每组最多10个表达，不必一次记住所有义项。</p></details>
-    <details class="reference"><summary>熟练度与旧版记录</summary><p>认义、英文提取、拓展迁移独立记录。忘记后每隔3分钟巩固一次，连续独立记起3次，当天完成后进入1、3、7、14、30天复习计划；未完成的词在北京时间零点回到0/3，可立即开始巩固。没想起、模糊或拼错都按“不记得”。间隔是实用规则，非精确遗忘预测。</p><p>旧版综合记录单独保留。拼错或读过解释，都不自动算独立回忆。</p><div id="legacy" class="sub"></div></details>
+    <div id="legacy" hidden></div>
     <details class="reference" id="libraryReference"><summary>词汇库与复习记录</summary><input id="search" type="search" placeholder="搜索表达、释义或来源"><div class="tablewrap"><table><thead><tr><th>表达 / 来源</th><th>文中义与资料</th><th>认义 / 英文提取 / 拓展迁移</th></tr></thead><tbody id="rows"></tbody></table></div></details>
   </div>
 
-  <p class="foot">每个表达的出处见词卡。进度联网自动同步，离线先保存在本机。快捷键：Space / 1 揭晓答案，1 不记得，2 记得。</p>
 </main>
 
 <footer class="action-dock" data-shell-portal="1">
@@ -113,13 +111,11 @@
 </footer>
 
 <script src="../shared/ui/icons.js?v=5"></script>
-<script src="../shared/ui/shell.js?v=6"></script>
+<script src="../shared/ui/shell.js?v=7"></script>
 <script>
   if (window.IeltsUI && window.IeltsUI.registerMoreMenuItems) {
     window.IeltsUI.registerMoreMenuItems([
       { label: '管理词库', icon: 'settings', href: 'manage.html' },
-      { label: '导出进度', icon: 'download', onClick: function () { document.getElementById('export').click(); } },
-      { label: '导入进度', icon: 'upload', onClick: function () { document.getElementById('import').click(); } },
       { label: '重试同步', icon: 'refresh-cw', onClick: function () { document.getElementById('cloudRetry').click(); } }
     ]);
   }
@@ -234,7 +230,7 @@ function show(){document.body.classList.remove('answer-open');revealed=false;spe
 $('start').onclick=async()=>{$('start').disabled=true;try{await window.ReadingPlan.ensure(WORDS,bestRecord,Date.now(),[...todayWords()]);sessionResults=[];$('sessionReview').classList.add('hidden');$('sessionReview').innerHTML='';const now=Date.now(),study=window.ReadingStudy;let tasks=study.shuffle(candidates()).map(task=>({task,rank:study.priority(rec(task.w,task.d),now)})).sort((a,b)=>a.rank-b.rank).map(({task})=>task),seen=new Set();queue=tasks.filter(t=>{if(seen.has(t.w.id))return false;seen.add(t.w.id);return true}).slice(0,10);index=0;sessionStarted=true;say(queue.length?'':'当前筛选下暂无可练词。');show()}catch(e){say('词单暂时不可用，请重试。')}finally{$('start').disabled=false;stats()}};
 $('dailyGoal').oninput=()=>{goalEditing=true};$('saveGoal').onclick=async()=>{const n=Number($('dailyGoal').value);if(!Number.isInteger(n)||n<1||n>200){say('每日目标请输入1到200之间的整数。');return}$('saveGoal').disabled=true;try{await window.ReadingPlan.setGoal(n,WORDS,bestRecord,Date.now(),[...todayWords()]);goalEditing=false;stats();say(window.ReadingPlan.current()?.pending?'目标已保存在本机，联网后同步。':'每日目标已保存并同步。')}catch(e){say('保存失败，请联网后重试。')}finally{$('saveGoal').disabled=false}};
 
-$('reveal').onclick=()=>{if(!current||revealed)return;revealed=true;document.body.classList.add('answer-open');$('guess').blur();let {w,mode}=current,guess=$('guess').value.trim(),expected=mode==='cloze'?w.target:w.term;spellingMismatch=(mode==='zh'||mode==='cloze')&&guess!==''&&norm(guess)!==norm(expected);$('answer').innerHTML=`<p class="label">本题回忆重点</p><strong>${esc(mode==='extension'?w.extensions[0].meaning:mode==='cloze'?w.target:mode==='zh'?w.term:w.meaning)}</strong>${spellingMismatch?'<p class="hint">你的拼写与目标表达不同，请核对；本次请按“不记得”记录。</p>':''}<details open><summary>原句 · 文中义 · 常见拓展</summary><p><b>${esc(w.term)}</b> ${ipa(w)}：${esc(w.meaning)}</p>${details(w)}</details><p class="sub">只按揭晓前的表现评价。本次仅更新${DIMS[current.d]}；阅读扩展说明不会自动升级其他维度。</p>`;$('answer').classList.remove('hidden');$('rating').classList.remove('hidden');$('reveal').disabled=true;document.querySelector('[data-rate="good"]').disabled=spellingMismatch};
+$('reveal').onclick=()=>{if(!current||revealed)return;revealed=true;document.body.classList.add('answer-open');$('guess').blur();let {w,mode}=current,guess=$('guess').value.trim(),expected=mode==='cloze'?w.target:w.term;spellingMismatch=(mode==='zh'||mode==='cloze')&&guess!==''&&norm(guess)!==norm(expected);$('answer').innerHTML=`<p class="label">本题回忆重点</p><strong>${esc(mode==='extension'?w.extensions[0].meaning:mode==='cloze'?w.target:mode==='zh'?w.term:w.meaning)}</strong>${spellingMismatch?'<p class="hint">你的拼写与目标表达不同，请核对；本次请按“不记得”记录。</p>':''}<details open><summary>原句 · 文中义 · 常见拓展</summary><p><b>${esc(w.term)}</b> ${ipa(w)}：${esc(w.meaning)}</p>${details(w)}</details>`;$('answer').classList.remove('hidden');$('rating').classList.remove('hidden');$('reveal').disabled=true;document.querySelector('[data-rate="good"]').disabled=spellingMismatch};
 document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{if(!current||!revealed)return;let rate=b.dataset.rate;if(rate==='good'&&spellingMismatch)return;let {w,d,mode}=current,now=Date.now(),result=window.ReadingStudy.answer(state[key(w,d)],rate,now,mode,false,$('guess').value);state[key(w,d)]=result.record;sessionResults.push({...current,rate});save();stats();index++;show();say(result.message)});
 
 $('allToday').onclick=()=>{

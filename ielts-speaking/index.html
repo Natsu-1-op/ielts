@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="style.css?v=5">
   <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="../shared/ui/icons.js?v=5"></script>
-  <script defer src="../shared/ui/shell.js?v=6"></script>
+  <script defer src="../shared/ui/shell.js?v=7"></script>
   <script defer src="fflate.js"></script>
   <script defer src="app.js?v=3"></script>
 </head>
@@ -95,12 +95,6 @@
               <input id="token" type="password" autocomplete="off" spellcheck="false" required placeholder="github_pat_…">
               <button class="primary">连接课程库</button>
             </div>
-            <p class="sub">默认会尝试复用已连接的私有库令牌；打开过的课程可离线练习。</p>
-            <details class="reference token-help">
-              <summary>如何创建只读令牌</summary>
-              <p class="sub">仅选 <code>ielts-speaking-materials</code> 仓库，权限设为 <code>Contents: Read-only</code>。</p>
-              <p><a href="https://github.com/settings/personal-access-tokens/new?name=IELTS+Speaking&amp;target_name=Natsu-1-op&amp;contents=read" target="_blank" rel="noopener">创建 GitHub 令牌</a></p>
-            </details>
           </form>
           <div class="row" id="connected" hidden>
             <span class="connected-badge">已连接课程库</span>

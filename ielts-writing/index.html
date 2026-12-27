@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="style.css?v=6">
   <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="../shared/ui/icons.js?v=5"></script>
-  <script defer src="../shared/ui/shell.js?v=6"></script>
+  <script defer src="../shared/ui/shell.js?v=7"></script>
   <script defer src="sync-core.js"></script>
   <script defer src="firebase-config.js"></script>
   <script defer src="cloud.js?v=2"></script>
@@ -108,7 +108,6 @@
       <div id="study-idle">
         <div class="tag">整句挖空 · 间隔复习</div>
         <h2 id="review-title" class="prompt">从完整的句子，<br>找回那个词块。</h2>
-        <p class="sub">点「开始一组」，先在心里完整说出英文句子，再按 Space 或 1 查看答案。</p>
       </div>
 
       <div id="card" class="exercise" hidden>
@@ -152,7 +151,6 @@
           <p id="error-tag" class="tag"></p>
           <button id="error-end" type="button" class="quiet">结束本轮</button>
         </div>
-        <p class="sub card-meaning">先在心里找出错处并默改，再按 Space / 1 或点「查看改法」</p>
         <p id="error-wrong" class="error-wrong" lang="en"></p>
         <div id="error-answer" class="answer" hidden>
           <p id="error-right" class="error-right" lang="en" tabindex="-1"></p>
@@ -183,8 +181,7 @@
             <div class="panel" id="scene-answer" hidden>
               <p id="scene-reference" class="english" lang="en"></p>
               <p id="scene-note" class="sub"></p>
-              <p class="sub">检查你的句子是否保留了中文意思，词块是否用对。</p>
-            </div>
+              </div>
           </div>
         </div>
       </details>
@@ -196,7 +193,7 @@
             <label for="paragraph-mode">练习长度<select id="paragraph-mode"><option value="short">三句短段</option><option value="body">一段正文</option></select></label>
           </div>
           <p id="paragraph-prompt" class="practice-prompt"></p>
-          <p id="paragraph-instruction" class="sub">用英文写三句：给出一个观点，解释原因，说出一个具体结果。</p>
+          <p id="paragraph-instruction" class="sub" hidden></p>
           <details id="paragraph-cues" class="reference cues">
             <summary>卡住了？看中文要点</summary>
             <ul id="paragraph-cue-list" class="checklist"></ul>
@@ -223,7 +220,7 @@
             <p id="paragraph-reference" class="english" lang="en"></p>
             <p id="paragraph-check" class="sub"></p>
           </div>
-          <p id="draft-status" class="sub" role="status">草稿会自动保存。</p>
+          <p id="draft-status" class="sub" role="status"></p>
         </div>
       </details>
 
@@ -246,7 +243,6 @@
       </details>
     </div>
 
-    <p class="foot">进度联网自动同步，离线先保存在本机。快捷键：Space / 1 查看答案，1 忘记，2 认识。</p>
   </main>
 
   <footer id="action-dock" class="action-dock" hidden data-shell-portal="1">
@@ -266,9 +262,7 @@
     document.addEventListener('DOMContentLoaded', function () {
       if (window.IeltsUI && window.IeltsUI.registerMoreMenuItems) {
         window.IeltsUI.registerMoreMenuItems([
-          { label: '立即同步', icon: 'refresh-cw', onClick: function () { var b = document.querySelector('#cloud-panel [data-sync]'); if (b) b.click(); } },
-          { label: '导出备份', icon: 'download', onClick: function () { var b = document.getElementById('export'); if (b) b.click(); } },
-          { label: '导入备份', icon: 'upload', onClick: function () { var b = document.getElementById('import'); if (b) b.click(); } }
+          { label: '立即同步', icon: 'refresh-cw', onClick: function () { var b = document.querySelector('#cloud-panel [data-sync]'); if (b) b.click(); } }
         ]);
       }
     });

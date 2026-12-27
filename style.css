@@ -163,7 +163,8 @@
 }
 
 .module-meta {
-  margin-top: var(--sp-2);
+  margin-top: auto;
+  padding-top: var(--sp-1);
   font-size: var(--fs-xs);
   line-height: var(--lh-xs);
   color: var(--text-3);

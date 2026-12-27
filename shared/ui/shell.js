@@ -504,8 +504,8 @@
         <section class="app-auth-gate" id="app-auth-gate" aria-label="需要连接私有库" hidden>
           <div class="app-auth-card">
             <div class="app-auth-icon">${ic('lock', 22)}</div>
-            <h2 class="app-auth-title">需要连接私有库</h2>
-            <p class="app-auth-desc">本站为个人雅思练习系统，请先验证 GitHub 私有库 Token 后继续使用。</p>
+            <h2 class="app-auth-title">连接私有库</h2>
+            <p class="app-auth-desc">输入私有库 Token 解锁</p>
             <button type="button" class="ui-btn ui-btn--primary app-auth-btn" id="app-auth-connect">${ic('cloud', 16)}<span>连接私有库</span></button>
           </div>
         </section>

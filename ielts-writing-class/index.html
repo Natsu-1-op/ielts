@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="lesson.css?v=10">
   <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="../shared/ui/icons.js?v=5"></script>
-  <script defer src="../shared/ui/shell.js?v=6"></script>
+  <script defer src="../shared/ui/shell.js?v=7"></script>
   <script defer src="../ielts-writing/sync-core.js"></script>
   <script defer src="../ielts-writing/firebase-config.js"></script>
   <script defer src="../ielts-writing/cloud.js?v=2"></script>
@@ -63,7 +63,7 @@
           <button id="gh-refresh-lesson" type="button" hidden>刷新批注</button>
           <button id="paste-clipboard" type="button">一键粘贴批注</button>
           <button id="load" type="button">导入文件</button>
-          <button id="export" type="button" hidden>导出记录</button>
+          <button id="export" type="button" hidden style="display:none">导出记录</button>
           <input id="file" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
@@ -75,7 +75,7 @@
           <div class="actions"><button class="primary" type="submit">载入批注</button></div>
         </form>
       </details>
-      <p id="empty" class="sub">点击右上角「云端加载当前课」同步新题，或使用「一键粘贴批注」/「导入文件」。</p>
+      <p id="empty" class="sub">暂无当前课，点击上方「云端加载当前课」获取。</p>
     </section>
 
     <section id="lesson" hidden aria-labelledby="title">
@@ -93,7 +93,7 @@
             <h2 id="review-title">本轮批注</h2>
             <span id="notes-progress" class="sub"></span>
           </div>
-          <p id="notes-hint" class="sub">点击一条批注定位对应句子，改完后自动标记已修改。</p>
+          <p id="notes-hint" class="sub" hidden></p>
           <div id="active-notes"></div>
           <details id="review-original">
             <summary>对照上一版原文</summary>
@@ -125,7 +125,7 @@
             </div>
           </div>
           <details class="reason-chain-panel" id="reason-chain-panel" open>
-            <summary>四行中文理由链（初稿必填 · 动笔前花 15 秒做主语安检）</summary>
+            <summary>四行中文理由链</summary>
             <div class="reason-grid">
               <label><span>1. 立场</span><input type="text" id="rc-0" placeholder="一句话明确你的立场"></label>
               <label><span>2. 核心理由</span><input type="text" id="rc-1" placeholder="最核心的一个理由"></label>
