@@ -418,7 +418,12 @@
     }
     if (global.IeltsUI && typeof global.IeltsUI.setCloudStatus === 'function') {
       const mapped = tone === 'ok' ? 'ok' : tone === 'busy' ? 'syncing' : tone === 'warn' ? 'err' : 'disconnected';
-      global.IeltsUI.setCloudStatus({ state: mapped, text, detail: text });
+      const shortText = mapped === 'ok'
+        ? (/同步|合并/.test(text) ? '已同步' : '已连接')
+        : mapped === 'syncing' ? '同步中'
+        : mapped === 'err' ? '同步失败'
+        : '未连接';
+      global.IeltsUI.setCloudStatus({ state: mapped, text, shortText, detail: text });
     }
   }
 
@@ -786,11 +791,30 @@
     }
   }
 
+  function suppressInitToast() {
+    try {
+      const box = document.getElementById('message-container');
+      if (!box || box.dataset.initToastFiltered === '1') return;
+      box.dataset.initToastFiltered = '1';
+      const prune = () => {
+        box.querySelectorAll('.message').forEach(node => {
+          if (/系统初始化完成/.test(node.textContent || '')) node.remove();
+        });
+      };
+      prune();
+      if (typeof MutationObserver === 'function') {
+        const obs = new MutationObserver(prune);
+        obs.observe(box, { childList: true, subtree: true });
+      }
+    } catch (_) {}
+  }
+
   async function bootMainPage() {
     try {
       const lic = document.getElementById('license-modal');
       if (lic) lic.remove();
     } catch (_) {}
+    suppressInitToast();
     mountSyncBar();
     if (!getToken()) {
       setStatus('等待登录', 'warn');

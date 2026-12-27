@@ -182,23 +182,51 @@
   }
 
   /* ---- Cloud Status & More Menu State ---- */
+  const FALLBACK_TOKEN_KEY = 'ielts_reading_bank_token';
+  const FALLBACK_REPO_KEY = 'ielts_reading_bank_repo';
+  const FALLBACK_DEFAULT_REPO = 'Natsu-1-op/ielts-bank';
   let customMenuItems = [];
   let customCloudHandler = null;
-  let lastCloudState = { state: 'disconnected', text: '未连接', detail: '' };
+  let lastCloudState = { state: 'disconnected', text: '未连接', shortText: '未连接', detail: '' };
+
+  function readFallbackCloudAuth() {
+    try {
+      const token = String(localStorage.getItem(FALLBACK_TOKEN_KEY) || '').trim();
+      const repo = String(localStorage.getItem(FALLBACK_REPO_KEY) || FALLBACK_DEFAULT_REPO).trim() || FALLBACK_DEFAULT_REPO;
+      const repoShort = repo.split('/').pop() || 'ielts-bank';
+      return { connected: Boolean(token), repo, repoShort };
+    } catch (_) {
+      return { connected: false, repo: FALLBACK_DEFAULT_REPO, repoShort: 'ielts-bank' };
+    }
+  }
+
+  function deriveShortCloudText(st, fullText, explicitShort) {
+    if (explicitShort) return explicitShort;
+    if (st === 'ok') return /同步/.test(fullText) ? '已同步' : '已连接';
+    if (st === 'syncing') return '同步中';
+    if (st === 'err') return '同步失败';
+    return '未连接';
+  }
 
   function updateCloudUI(stateObj) {
-    lastCloudState = Object.assign({}, lastCloudState, stateObj || {});
-    const st = lastCloudState.state;
-    const text = lastCloudState.text || (st === 'ok' ? '已连接' : st === 'syncing' ? '同步中…' : st === 'err' ? '同步失败' : '未连接');
+    const next = Object.assign({}, lastCloudState, stateObj || {});
+    const st = next.state;
+    const text = next.text || (st === 'ok' ? '已连接' : st === 'syncing' ? '同步中…' : st === 'err' ? '同步失败' : '未连接');
+    const shortText = deriveShortCloudText(st, text, stateObj && stateObj.shortText);
+    next.text = text;
+    next.shortText = shortText;
+    lastCloudState = next;
 
     const topBtn = document.getElementById('app-topbar-cloud');
     if (topBtn) {
       const dot = topBtn.querySelector('.ui-status-dot');
       const lbl = topBtn.querySelector('.app-cloud-label');
+      const shortLbl = topBtn.querySelector('.app-cloud-label-short');
       if (dot) {
         dot.className = 'ui-status-dot' + (st === 'ok' ? ' is-ok' : st === 'syncing' ? ' is-syncing' : st === 'err' ? ' is-err' : '');
       }
       if (lbl) lbl.textContent = text;
+      if (shortLbl) shortLbl.textContent = shortText;
       topBtn.title = lastCloudState.detail || text;
     }
 
@@ -215,12 +243,20 @@
 
   function refreshDefaultCloudStatus() {
     const bank = global.IeltsBank;
-    if (!bank) return;
-    if (bank.isAuthenticated()) {
-      const repoShort = bank.getRepo().split('/').pop();
-      updateCloudUI({ state: 'ok', text: '已连接', detail: `私有库：${repoShort}` });
+    if (bank) {
+      if (bank.isAuthenticated()) {
+        const repoShort = bank.getRepo().split('/').pop();
+        updateCloudUI({ state: 'ok', text: '已连接', shortText: '已连接', detail: `私有库：${repoShort}` });
+      } else {
+        updateCloudUI({ state: 'disconnected', text: '未连接', shortText: '未连接', detail: '点击连接 GitHub 私有库' });
+      }
+      return;
+    }
+    const fallback = readFallbackCloudAuth();
+    if (fallback.connected) {
+      updateCloudUI({ state: 'ok', text: '已连接', shortText: '已连接', detail: `私有库：${fallback.repoShort}` });
     } else {
-      updateCloudUI({ state: 'disconnected', text: '未连接', detail: '点击连接 GitHub 私有库' });
+      updateCloudUI({ state: 'disconnected', text: '未连接', shortText: '未连接', detail: '点击前往首页连接 GitHub 私有库' });
     }
   }
 
@@ -404,6 +440,7 @@
             <button type="button" class="ui-cloud-status" id="app-topbar-cloud">
               <span class="ui-status-dot"></span>
               <span class="app-cloud-label">未连接</span>
+              <span class="app-cloud-label-short">未连接</span>
             </button>
             <div class="ui-dropdown">
               <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" id="app-more-btn" aria-label="更多操作" aria-haspopup="menu" aria-expanded="false">
@@ -491,7 +528,15 @@
         return;
       }
       const bank = global.IeltsBank;
-      if (!bank) return;
+      if (!bank) {
+        const fallback = readFallbackCloudAuth();
+        if (fallback.connected) {
+          toast(`已连接私有库 ${fallback.repoShort}`, 'success');
+        } else {
+          toast('请前往「今日」或「阅读机考」连接 GitHub 私有库', 'info');
+        }
+        return;
+      }
       if (bank.isAuthenticated()) {
         toast(`已连接私有库 ${bank.getRepo().split('/').pop()}`, 'success');
       } else {
@@ -509,6 +554,17 @@
 
     refreshDefaultCloudStatus();
     renderMoreMenu(basePath);
+
+    global.addEventListener('load', () => {
+      if (lastCloudState.state === 'disconnected') refreshDefaultCloudStatus();
+      renderMoreMenu(basePath);
+    });
+    global.addEventListener('storage', e => {
+      if (!e || e.key === FALLBACK_TOKEN_KEY || e.key === FALLBACK_REPO_KEY || e.key === null) {
+        refreshDefaultCloudStatus();
+        renderMoreMenu(basePath);
+      }
+    });
 
     // Keyboard shortcuts
     let gPending = false;

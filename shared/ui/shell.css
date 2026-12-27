@@ -276,6 +276,10 @@
   flex-shrink: 0;
 }
 
+.app-cloud-label-short {
+  display: none;
+}
+
 /* Page Content Wrapper */
 .app-content {
   flex: 1;
@@ -399,6 +403,9 @@
 /* Mobile (< 640px) */
 @media (max-width: 639px) {
   .app-bottom-nav { display: block; }
+  .app-topbar-left { flex: 1 1 auto; min-width: 0; }
+  .app-cloud-label { display: none; }
+  .app-cloud-label-short { display: inline; }
   .app-content {
     padding: var(--sp-4) var(--sp-4) calc(var(--bottom-nav-h) + var(--sp-8) + env(safe-area-inset-bottom, 0px));
   }

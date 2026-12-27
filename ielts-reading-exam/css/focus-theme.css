@@ -120,17 +120,34 @@ body.hero-body::before,
   background: var(--primary) !important;
 }
 
-/* Suppress legacy center-top init bubble toast */
-.message-container {
+/* Non-blocking bottom-right toast container (overrides main.css desktop & mobile rules) */
+#message-container.message-container {
   position: fixed !important;
   top: auto !important;
   left: auto !important;
   right: var(--sp-5) !important;
   bottom: var(--sp-5) !important;
+  width: auto !important;
+  max-width: min(360px, calc(100vw - 32px)) !important;
+  min-height: 0 !important;
+  padding: 0 !important;
   transform: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+  pointer-events: none !important;
   z-index: var(--z-toast) !important;
 }
-.message-container .message {
+#message-container.message-container .message {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  pointer-events: auto !important;
   background: var(--surface) !important;
   color: var(--text) !important;
   border: 1px solid var(--border) !important;
@@ -368,16 +385,7 @@ body.hero-body::before,
 
 /* Browse View: Single-row toolbar + Linear dense row list */
 #browse-view .browse-title-trigger {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 30px !important;
-  height: 30px !important;
-  border-radius: var(--radius-sm) !important;
-  border: 1px solid var(--border) !important;
-  background: var(--surface) !important;
-  color: var(--text-2) !important;
-  font-size: var(--fs-sm) !important;
+  display: none !important;
 }
 #browse-view .search-box {
   margin-bottom: var(--sp-4) !important;
@@ -513,20 +521,55 @@ body.hero-body::before,
   box-shadow: none !important;
   transform: none !important;
 }
+#browse-view .exam-info {
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--sp-3) !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#browse-view .exam-info > div {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#browse-view .exam-info h4,
 #browse-view .exam-item-title,
 #browse-view .exam-title {
+  margin: 0 !important;
   color: var(--text) !important;
   font-size: var(--fs-base) !important;
+  line-height: 1.4 !important;
   font-weight: 500 !important;
+  word-break: break-word;
 }
 #browse-view .exam-item-meta,
 #browse-view .exam-meta {
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   color: var(--text-3) !important;
   font-size: var(--fs-xs) !important;
+  line-height: 1.4 !important;
+}
+#browse-view .exam-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  gap: 6px !important;
+  margin: 0 !important;
 }
 #browse-view .exam-item-action-btn {
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
   height: 28px !important;
-  padding: 0 10px !important;
+  padding: 0 12px !important;
   border-radius: var(--radius-sm) !important;
   border: 1px solid var(--border-strong) !important;
   background: var(--surface) !important;
@@ -741,6 +784,10 @@ body.hero-body::before,
   flex-wrap: wrap !important;
   gap: var(--sp-4) !important;
 }
+#settings-view .hero-settings-group > .hero-panel:has(.settings-system-info),
+#settings-view .hero-panel--system-info {
+  display: none !important;
+}
 #settings-view .hero-settings-group h3 {
   font-family: var(--font-sans) !important;
   font-size: var(--fs-md) !important;
@@ -766,10 +813,43 @@ body.hero-body::before,
   .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .practice-stats.hero-grid--stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+@media (max-width: 768px) {
+  .hero-nav,
+  .main-nav {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  .hero-nav::-webkit-scrollbar,
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .hero-nav__btn,
+  .main-nav .nav-btn {
+    width: auto !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 0 10px !important;
+  }
+}
 @media (max-width: 639px) {
   .category-grid { grid-template-columns: 1fr !important; }
   #browse-view .exam-item {
     flex-direction: column !important;
-    align-items: flex-start !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  #browse-view .exam-actions {
+    width: 100% !important;
+    justify-content: flex-end !important;
+  }
+  #message-container.message-container {
+    right: var(--sp-4) !important;
+    bottom: calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
