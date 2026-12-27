@@ -3,10 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f4f5f7">
+  <meta name="theme-color" content="#f7f8fa">
   <meta name="description" content="用手机做整句挖空回忆写作词块，忘记后 3 分钟巩固，认识后按间隔复习。">
-  <title>雅思写作 · 每日复习</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <title>写作词卡 · IELTS Study</title>
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem('ielts-theme');
+        if (t === 'sepia') { localStorage.setItem('ielts-theme', 'light'); t = 'light'; }
+        var dark = t === 'dark' || ((!t || t === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.dataset.theme = 'dark';
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../shared/ui/tokens.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/components.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/shell.css?v=4">
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="../shared/github-bank.js?v=4"></script>
+  <script defer src="../shared/ui/icons.js?v=4"></script>
+  <script defer src="../shared/ui/shell.js?v=4"></script>
   <script defer src="sync-core.js"></script>
   <script defer src="firebase-config.js"></script>
   <script defer src="cloud.js"></script>
@@ -17,20 +33,17 @@
   <script defer src="practice-records.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body>
-  <header class="wrap brand">
-    <a class="brand-name" href="./"><span class="mark" aria-hidden="true">写</span>雅思写作</a>
-    <nav class="nav-links" aria-label="切换页面">
-      <a href="../ielts-writing-class/">写作课堂</a>
-      <a class="home-link" href="../">雅思总览</a>
-    </nav>
-  </header>
+<body data-shell-page="writing-cards" data-shell-title="写作词卡" data-shell-base="../">
   <main class="wrap">
-    <section class="intro">
-      <h1>写作复习</h1>
-    </section>
-    <details class="reference" id="cloud-panel">
-      <summary>云端同步 <output aria-live="polite">正在连接…</output></summary>
+    <header class="page-head">
+      <div class="page-head-text">
+        <h1 class="page-title">写作词卡</h1>
+        <p class="page-desc">整句挖空回忆词块、错句复盘与间隔复习</p>
+      </div>
+    </header>
+
+    <details class="reference" id="cloud-panel" style="border-top:0;margin-top:0;margin-bottom:12px">
+      <summary>Firebase 词卡同步 <output aria-live="polite">正在连接…</output></summary>
       <div class="actions">
         <button data-sync type="button">立即同步</button>
         <button data-conflicts type="button" hidden>下载冲突草稿副本</button>
@@ -76,7 +89,7 @@
           <button id="end" type="button" class="quiet">结束本轮</button>
         </div>
         <p id="card-meaning" class="sub card-meaning"></p>
-        <p class="sub card-tip">先在心里完整说出整句英文，再点「查看答案」</p>
+        <p class="sub card-tip">先在心里完整说出整句英文，按 Space 或点击「查看答案」</p>
         <h3 id="prompt" class="prompt" tabindex="-1"></h3>
         <p id="cloze-sentence" class="cloze" lang="en" hidden></p>
         <div id="answer" class="answer" hidden>
@@ -102,7 +115,7 @@
           <h2 id="error-title">我的错句卡</h2>
           <p id="error-availability" class="sub" role="status">正在读取错句…</p>
         </div>
-        <button id="error-start" type="button" class="primary" disabled>开始改错</button>
+        <button id="error-start" type="button" disabled>开始改错</button>
       </div>
       <p id="error-rate-status" class="sub rate-status" role="status" hidden></p>
       <div id="error-card" class="exercise" hidden>
@@ -110,7 +123,7 @@
           <p id="error-tag" class="tag"></p>
           <button id="error-end" type="button" class="quiet">结束本轮</button>
         </div>
-        <p class="sub card-meaning">先在心里找出错处并默改，再点「查看改法」：</p>
+        <p class="sub card-meaning">先在心里找出错处并默改，再点「查看改法」</p>
         <p id="error-wrong" class="error-wrong" lang="en"></p>
         <div id="error-answer" class="answer" hidden>
           <p id="error-right" class="error-right" lang="en" tabindex="-1"></p>
@@ -206,17 +219,37 @@
       <p id="notice" class="sub" role="status"></p>
     </details>
   </main>
-  <footer id="action-dock" class="action-dock" hidden>
+
+  <footer id="action-dock" class="action-dock" hidden data-shell-portal="1">
     <div class="wrap">
       <div id="dock-question-actions" class="actions dock-question-actions">
         <button id="dock-reveal" type="button" class="primary">查看答案</button>
         <button id="dock-skip" type="button" class="quiet">跳过</button>
       </div>
       <div id="dock-rating-actions" class="actions dock-rating-actions" hidden>
-        <button id="dock-again" type="button" data-dock-rate="again">忘记<small>3分钟后巩固</small></button>
-        <button id="dock-good" type="button" data-dock-rate="good" class="primary">认识<small>独立想起</small></button>
+        <button id="dock-again" type="button" data-dock-rate="again">忘记<small>3 分钟后巩固 · 1</small></button>
+        <button id="dock-good" type="button" data-dock-rate="good">认识<small>独立想起 · 2</small></button>
       </div>
     </div>
   </footer>
+
+  <script>
+    document.addEventListener('keydown', e => {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const dock = document.getElementById('action-dock');
+      if (!dock || dock.hidden) return;
+      const qActs = document.getElementById('dock-question-actions');
+      const rActs = document.getElementById('dock-rating-actions');
+      if (e.code === 'Space' && qActs && !qActs.hidden) {
+        e.preventDefault();
+        const btn = document.getElementById('dock-reveal');
+        if (btn && !btn.disabled) btn.click();
+      } else if (rActs && !rActs.hidden) {
+        if (e.key === '1') { const b = document.getElementById('dock-again'); if (b) b.click(); }
+        else if (e.key === '2' || e.key === '3') { const b = document.getElementById('dock-good'); if (b) b.click(); }
+      }
+    });
+  </script>
 </body>
 </html>

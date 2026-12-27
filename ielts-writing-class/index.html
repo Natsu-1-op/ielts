@@ -3,35 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f8fa">
   <meta name="description" content="写初稿、按批注修改，回看每一轮的写作练习。">
-  <title>雅思写作 · 练习与批注</title>
-  <link rel="stylesheet" href="../ielts-writing/style.css?v=3">
-  <link rel="stylesheet" href="lesson.css?v=8">
-  <script defer src="../shared/github-bank.js?v=3"></script>
+  <title>写作课堂 · IELTS Study</title>
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem('ielts-theme');
+        if (t === 'sepia') { localStorage.setItem('ielts-theme', 'light'); t = 'light'; }
+        var dark = t === 'dark' || ((!t || t === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.dataset.theme = 'dark';
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../shared/ui/tokens.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/components.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/shell.css?v=4">
+  <link rel="stylesheet" href="../ielts-writing/style.css?v=4">
+  <link rel="stylesheet" href="lesson.css?v=9">
+  <script defer src="../shared/github-bank.js?v=4"></script>
+  <script defer src="../shared/ui/icons.js?v=4"></script>
+  <script defer src="../shared/ui/shell.js?v=4"></script>
   <script defer src="../ielts-writing/sync-core.js"></script>
   <script defer src="../ielts-writing/firebase-config.js"></script>
   <script defer src="../ielts-writing/cloud.js?v=2"></script>
   <script defer src="lesson.js?v=10"></script>
 </head>
-<body>
-  <header class="wrap brand">
-    <a class="brand-name" href="./"><span class="mark" aria-hidden="true">写</span>写作课堂</a>
-    <nav class="nav-links" aria-label="切换页面">
-      <a href="../ielts-writing/">词卡与自练</a>
-      <a href="../">雅思总览</a>
-    </nav>
-  </header>
+<body data-shell-page="writing-class" data-shell-title="写作课堂" data-shell-base="../" data-shell-width="full">
   <main class="wrap">
+    <header class="page-head">
+      <div class="page-head-text">
+        <h1 class="page-title">写作课堂</h1>
+        <p class="page-desc">计时写作、四行中文理由链与逐条批注改稿</p>
+      </div>
+      <div class="page-actions">
+        <button class="primary" id="gh-load-lesson" type="button">云端加载当前课</button>
+      </div>
+    </header>
+
     <div class="top-bar">
       <details class="reference cloud-inline" id="cloud-panel">
-        <summary>云端同步 <output aria-live="polite">正在连接…</output></summary>
+        <summary>Firebase 草稿同步 <output aria-live="polite">正在连接…</output></summary>
         <div class="actions">
           <button data-sync type="button">立即同步</button>
           <button data-conflicts type="button" hidden>下载冲突草稿副本</button>
         </div>
       </details>
     </div>
+
     <p id="status" role="status" class="sub status-banner"></p>
+
     <section class="card toolbar-card" aria-label="选课与导入">
       <div class="toolbar-row">
         <label for="lessons" id="lesson-select" class="lesson-picker" hidden>
@@ -39,7 +60,6 @@
           <select id="lessons"></select>
         </label>
         <div class="actions toolbar-actions">
-          <button class="primary" id="gh-load-lesson" type="button">云端加载当前课</button>
           <button id="gh-refresh-lesson" type="button" hidden>刷新批注</button>
           <button id="paste-clipboard" type="button">一键粘贴批注</button>
           <button id="load" type="button">导入文件</button>
@@ -55,35 +75,40 @@
           <div class="actions"><button class="primary" type="submit">载入批注</button></div>
         </form>
       </details>
-      <p id="empty" class="sub">点「云端加载当前课」直接同步老师布置的新题，或使用「一键粘贴批注」/「导入文件」。</p>
+      <p id="empty" class="sub">点击右上角「云端加载当前课」同步新题，或使用「一键粘贴批注」/「导入文件」。</p>
     </section>
+
     <section id="lesson" hidden aria-labelledby="title">
-      <article class="card assignment">
-        <h2 id="title"></h2>
+      <details class="card assignment" open>
+        <summary class="assignment-summary">
+          <h2 id="title"></h2>
+        </summary>
         <p id="prompt" class="english" lang="en"></p>
         <p id="task" class="review-task"></p>
-      </article>
+      </details>
+
       <div id="workbench">
         <aside class="card" id="review" aria-labelledby="review-title" hidden>
           <div class="review-head">
             <h2 id="review-title">本轮批注</h2>
             <span id="notes-progress" class="sub"></span>
           </div>
-          <p id="notes-hint" class="sub">点一条批注定位对应句子；改完后会自动标记「已修改」。</p>
+          <p id="notes-hint" class="sub">点击一条批注定位对应句子，改完后自动标记已修改。</p>
           <div id="active-notes"></div>
           <details id="review-original">
             <summary>对照上一版原文</summary>
             <div id="active-original"></div>
           </details>
         </aside>
+
         <form class="card" id="editor">
           <div class="editor-head">
             <label for="draft" id="draft-label"></label>
-            <span id="count" class="sub"></span>
+            <span id="count" class="sub num"></span>
           </div>
           <div class="timer-bar" id="timer-bar" aria-label="写作计时器">
             <div class="timer-main">
-              <span class="timer-display" id="timer-display">12:00</span>
+              <span class="timer-display mono num" id="timer-display">12:00</span>
               <span class="timer-note" id="timer-note">打字自动开始计时</span>
             </div>
             <div class="timer-controls">
@@ -108,7 +133,7 @@
               <label><span>4. 例子或结果</span><input type="text" id="rc-3" placeholder="具体日常例子或推演结果"></label>
             </div>
           </details>
-          <textarea id="draft" rows="9" maxlength="16000" lang="en" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" aria-describedby="count"></textarea>
+          <textarea id="draft" rows="11" maxlength="16000" lang="en" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" aria-describedby="count"></textarea>
           <div class="actions">
             <button class="primary" id="gh-submit-lesson" type="button" disabled>提交云端给老师</button>
             <button id="copy" type="submit" disabled>复制草稿发给老师</button>
@@ -116,6 +141,7 @@
           </div>
         </form>
       </div>
+
       <section id="history" hidden aria-labelledby="history-title">
         <h2 id="history-title">历次原稿与批注</h2>
         <div id="rounds"></div>
