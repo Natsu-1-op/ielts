@@ -1212,15 +1212,23 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         <link rel="stylesheet" href="css/main.css" />
         <link rel="stylesheet" href="css/heroui-bridge.css" />
         <link rel="stylesheet" href="css/theme-switcher-scroll.css" />
-        <link rel="stylesheet" href="css/quest-theme.css?v=2" />
+        <meta name="theme-color" content="#f7f8fa" />
+        <link rel="stylesheet" href="../shared/ui/tokens.css?v=4" />
+        <link rel="stylesheet" href="../shared/ui/components.css?v=4" />
+        <link rel="stylesheet" href="../shared/ui/shell.css?v=4" />
+        <link rel="stylesheet" href="css/focus-theme.css?v=1" />
         <script>
             (function () {
                 try {
                     var t = localStorage.getItem('ielts-theme');
-                    if (t === 'dark' || t === 'sepia') document.documentElement.dataset.theme = t;
+                    if (t === 'sepia') { localStorage.setItem('ielts-theme', 'light'); t = 'light'; }
+                    var dark = t === 'dark' || ((!t || t === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    if (dark) document.documentElement.dataset.theme = 'dark';
                 } catch (_) {}
             })();
         </script>
+        <script defer src="../shared/ui/icons.js?v=4"></script>
+        <script defer src="../shared/ui/shell.js?v=4"></script>
         <style id="ielts-slim-mode">
             .main-nav [data-view="more"],
             #more-view,
@@ -1252,7 +1260,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         </style>
     </head>
 
-    <body class="hero-body boot-active" data-theme="heroui">
+    <body class="hero-body boot-active" data-theme="heroui" data-shell-page="reading-exam" data-shell-title="阅读机考" data-shell-base="../">
         <!-- NewJeans Theme Background -->
         <div class="newjeans-bg-container" aria-hidden="true"></div>
         <!-- ASCII Flower Background -->
@@ -1281,37 +1289,14 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         />
         <div class="message-container" id="message-container"></div>
 
-        <header class="quest-topbar" id="quest-topbar">
-            <div class="quest-topbar__inner">
-                <div class="quest-topbar__left">
-                    <a class="quest-topbar__brand" href="./">
-                        <span class="quest-topbar__mark" aria-hidden="true">读</span>
-                        <span>雅思阅读机考</span>
-                    </a>
-                    <span class="quest-topbar__sep" aria-hidden="true">/</span>
-                    <a class="quest-topbar__home" href="../">雅思总览</a>
-                </div>
-                <div class="quest-topbar__right">
-                    <button type="button" class="quest-theme-btn" id="quest-theme-btn" title="切换外观主题">
-                        <span class="quest-theme-btn__dot" aria-hidden="true"></span>
-                        <span id="quest-theme-label">纸本</span>
-                    </button>
-                    <div id="gh-bank-slot"></div>
-                </div>
-            </div>
-        </header>
-
         <div class="container hero-shell" id="app">
             <div class="hero-header">
                 <h1 class="hero-brand-title" aria-label="雅思阅读机考">
                     <span class="hero-brand-mark" aria-hidden="true">
                         <img src="assets/images/logo.svg" alt="" style="width: 80%; height: 80%; object-fit: contain;">
                     </span>
-                    <span class="hero-brand-text">雅思阅读机考</span>
-                    <div class="quest-masthead-meta">
-                        <span class="quest-masthead-rule" aria-hidden="true"></span>
-                        <p class="quest-masthead-sub">全真分栏机考 · 套题计时 · 私有云同步</p>
-                    </div>
+                    <span class="hero-brand-text">阅读机考</span>
+                    <p class="focus-page-desc">分栏机考、套题计时与云端同步</p>
                     <span class="hero-brand-subtitle"></span>
                 </h1>
             </div>
@@ -1322,42 +1307,42 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                     type="button"
                     data-view="overview"
                 >
-                    📊 总览
+                    总览
                 </button>
                 <button
                     class="nav-btn hero-nav__btn"
                     type="button"
                     data-view="browse"
                 >
-                    📚 题库浏览
+                    题库浏览
                 </button>
                 <button
                     class="nav-btn hero-nav__btn"
                     type="button"
                     data-view="practice"
                 >
-                    📝 练习记录
+                    练习记录
                 </button>
                 <button
                     class="nav-btn hero-nav__btn"
                     type="button"
                     data-view="more"
                 >
-                    ✨ 更多
+                    更多
                 </button>
                 <button
                     class="nav-btn hero-nav__btn"
                     type="button"
                     data-view="settings"
                 >
-                    ⚙️ 设置
+                    设置
                 </button>
             </nav>
 
             <!-- 总览页面 -->
             <div id="overview-view" class="view active hero-panel hero-section">
                 <div class="hero-panel__header">
-                    <h2 class="hero-panel__title">📊 学习总览</h2>
+                    <h2 class="hero-panel__title">学习总览</h2>
                 </div>
 
                 <div class="category-grid" id="category-overview">
@@ -1376,7 +1361,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                         aria-expanded="false"
                         title="列表偏好"
                     >
-                        📚<span
+                        <span
                             class="browse-title-dot"
                             aria-hidden="true"
                         ></span>
@@ -1556,7 +1541,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
             <div id="practice-view" class="view hero-panel hero-section">
                 <div class="hero-panel__header practice-view__header">
                     <div class="practice-view__title-row">
-                        <h2 class="hero-panel__title">📝 练习记录</h2>
+                        <h2 class="hero-panel__title">练习记录</h2>
                         <button
                             id="practice-summary-toggle"
                             class="practice-summary-toggle"
@@ -2004,7 +1989,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                 <div class="practice-history hero-panel hero-section">
                     <div class="hero-panel__header">
                         <h3 class="hero-panel__title">
-                            📈 练习历史
+                            练习历史
                         </h3>
                         <div
                             id="record-type-filter-buttons"
@@ -2050,13 +2035,13 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                 aria-pressed="false"
                                 title="只显示需要复盘的阅读记录"
                             >
-                                🔁 复盘模式
+                                复盘模式
                             </button>
                             <button
                                 class="btn btn-secondary"
                                 data-index-action="export-practice-markdown"
                             >
-                                📄 导出Markdown
+                                导出Markdown
                             </button>
                             <button
                                 class="btn btn-info"
@@ -2088,14 +2073,14 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                 class="btn btn-warning"
                                 data-index-action="clear-practice-data"
                             >
-                                🗑️ 清除记录
+                                清除记录
                             </button>
                         </div>
                     </div>
                     <div id="history-list" class="practice-history-list">
                         <div class="history-empty-placeholder">
                             <div class="history-empty-placeholder__icon">
-                                📋
+                                
                             </div>
                             <p>暂无练习记录</p>
                             <p class="history-empty-placeholder__note">
@@ -2119,13 +2104,13 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
             <!-- 设置页面 -->
             <div id="settings-view" class="view hero-panel hero-section">
                 <div class="hero-panel__header">
-                    <h2 class="hero-panel__title">⚙️ 系统设置</h2>
+                    <h2 class="hero-panel__title">系统设置</h2>
                 </div>
                 <div class="hero-settings-group">
                     <div
                         class="hero-panel hero-section system-management-panel"
                     >
-                        <h3>🔧 系统管理</h3>
+                        <h3>系统管理</h3>
                         <p class="hero-panel__muted">系统工具和设置选项</p>
                         <div class="hero-settings-actions">
                             <button
@@ -2133,20 +2118,20 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                 class="btn btn-warning"
                                 id="clear-cache-btn"
                             >
-                                🗑️ 清理数据
+                                清理数据
                             </button>
                             <button
                                 class="btn btn-warning"
                                 id="theme-switcher-btn-entry"
                             >
-                                🎨 主题切换
+                                主题切换
                             </button>
                             <button
                                 class="btn btn-warning"
                                 id="practice-settings-entry-btn"
                                 type="button"
                             >
-                                ⚙️ 练习设置
+                                练习设置
                             </button>
                             <button
                                 class="btn btn-warning"
@@ -2196,13 +2181,13 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                 class="btn btn-warning"
                                 id="show-onboarding-btn"
                             >
-                                🎯 显示引导
+                                显示引导
                             </button>
                         </div>
                     </div>
 
                     <div class="hero-panel hero-section data-management-panel">
-                        <h3>💾 数据管理</h3>
+                        <h3>数据管理</h3>
                         <p class="hero-panel__muted">
                             本地磁盘备份（推荐）、应用内快照、导入与导出。清理浏览器站点数据不会删除已写入磁盘的备份文件。
                         </p>
@@ -2212,37 +2197,37 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                 id="external-backup-entry-btn"
                                 type="button"
                             >
-                                📁 本地磁盘备份
+                                本地磁盘备份
                             </button>
                             <button
                                 class="btn data-mgmt-btn"
                                 id="create-backup-btn"
                             >
-                                💾 创建应用内备份
+                                创建应用内备份
                             </button>
                             <button
                                 class="btn data-mgmt-btn"
                                 id="backup-list-btn"
                             >
-                                📋 应用内备份列表
+                                应用内备份列表
                             </button>
                             <button
                                 class="btn data-mgmt-btn"
                                 id="export-data-btn"
                             >
-                                📤 导出到下载
+                                导出到下载
                             </button>
                             <button
                                 class="btn data-mgmt-btn"
                                 id="import-data-btn"
                             >
-                                📥 导入数据
+                                导入数据
                             </button>
                         </div>
                     </div>
 
                     <div class="hero-panel hero-section">
-                        <h3>📊 系统信息</h3>
+                        <h3>系统信息</h3>
                         <div class="hero-surface settings-system-info">
                             <div class="settings-system-info__status">
                                 题库状态: 已加载完整索引
@@ -2298,7 +2283,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
             <!-- 更多页面 -->
             <div id="more-view" class="view hero-panel hero-section">
                 <div class="hero-panel__header">
-                    <h2 class="hero-panel__title">✨ 更多工具</h2>
+                    <h2 class="hero-panel__title">更多工具</h2>
                 </div>
                 <p class="more-view-subtitle">
                     探索额外的学习辅助功能，助你高效备考。
@@ -2309,7 +2294,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                         type="button"
                         data-action="open-clock"
                     >
-                        <div class="tool-card-icon">🕒</div>
+                        <div class="tool-card-icon"></div>
                         <div class="tool-card-content">
                             <h3>全屏时钟</h3>
                             <p>
@@ -2323,7 +2308,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                         type="button"
                         data-action="open-vocab"
                     >
-                        <div class="tool-card-icon">🧠</div>
+                        <div class="tool-card-icon"></div>
                         <div class="tool-card-content">
                             <h3>单词背诵</h3>
                             <p>SM-2记忆算法，随时继续你的词汇任务。</p>
@@ -2335,7 +2320,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                         type="button"
                         data-action="open-reading-memorize"
                     >
-                        <div class="tool-card-icon">🧩</div>
+                        <div class="tool-card-icon"></div>
                         <div class="tool-card-content">
                             <h3>阅读背题</h3>
                             <p>复用统一阅读页，查看答案、解析与定位高亮，并可切换测试。</p>
@@ -2348,7 +2333,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                         data-action="open-bookshelf"
                         id="bookshelf-tool-card"
                     >
-                        <div class="tool-card-icon">📚</div>
+                        <div class="tool-card-icon"></div>
                         <div class="tool-card-content">
                             <h3>书架</h3>
                             <p>收录使用过生词本的题目，支持分类检索、快速复习与导出。</p>
@@ -2360,7 +2345,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                         type="button"
                         data-index-action="show-achievements"
                     >
-                        <div class="tool-card-icon">🏆</div>
+                        <div class="tool-card-icon"></div>
                         <div class="tool-card-content">
                             <h3>成就</h3>
                             <p>查看你解锁的徽章和荣誉。</p>
@@ -2523,7 +2508,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         <div id="theme-switcher-modal" class="theme-modal">
             <div class="theme-modal-content">
                 <div class="theme-modal-header">
-                    <h3>🎨 主题切换</h3>
+                    <h3>主题切换</h3>
                     <button
                         class="theme-modal-close"
                         data-index-action="hide-theme-switcher"
@@ -2570,7 +2555,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                             晨雾群山
                                         </h4>
                                         <div class="theme-card-subtitle">
-                                            <span>⛰️ Misty Mountain</span
+                                            <span>Misty Mountain</span
                                             >
                                         </div>
                                     </div>
@@ -2595,7 +2580,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                             深海孤航
                                         </h4>
                                         <div class="theme-card-subtitle">
-                                            <span>⛵ Teal Ocean</span
+                                            <span>Teal Ocean</span
                                             >
                                         </div>
                                     </div>
@@ -2622,7 +2607,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                             落日雾花
                                         </h4>
                                         <div class="theme-card-subtitle">
-                                            <span>🌸 Floral Bloom</span
+                                            <span>Floral Bloom</span
                                             >
                                         </div>
                                     </div>
@@ -2646,7 +2631,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                     <div class="theme-card-header">
                                         <h4 class="theme-card-title">NewJeans</h4>
                                         <div class="theme-card-subtitle">
-                                            <span>🐰 Tokki Flower</span>
+                                            <span>Tokki Flower</span>
                                         </div>
                                     </div>
                                     <div class="theme-card-footer">
@@ -2691,7 +2676,7 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
                                     <div class="theme-card-header">
                                         <h4 class="theme-card-title">墨染字花</h4>
                                         <div class="theme-card-subtitle">
-                                            <span>🌷 Ink Bloom</span>
+                                            <span>Ink Bloom</span>
                                         </div>
                                     </div>
                                     <div class="theme-card-footer">
@@ -2741,13 +2726,13 @@ globalThis.AppDiagnosticBootstrap.install({"context":"main","requiredResources":
         <!-- 入口与懒加载代理 -->
         <script src="js/bundles/legacy-app.bundle.js"></script>
         <!-- GitHub 私有题库鉴权与同步适配器 -->
-        <script src="js/github-bank-client.js?v=7"></script>
+        <script src="js/github-bank-client.js?v=8"></script>
 
         <!-- 成就系统模态框 -->
         <div id="achievements-modal" class="theme-modal">
             <div class="theme-modal-content achievements-modal-content">
                 <div class="theme-modal-header">
-                    <h3>🏆 我的成就</h3>
+                    <h3>我的成就</h3>
                     <button
                         class="theme-modal-close"
                         data-index-action="hide-achievements"

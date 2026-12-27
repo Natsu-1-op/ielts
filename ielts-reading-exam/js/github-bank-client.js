@@ -412,9 +412,14 @@
   }
 
   function setStatus(text, tone = '') {
-    if (!state.statusEl) return;
-    state.statusEl.textContent = text;
-    state.statusEl.dataset.tone = tone;
+    if (state.statusEl) {
+      state.statusEl.textContent = text;
+      state.statusEl.dataset.tone = tone;
+    }
+    if (global.IeltsUI && typeof global.IeltsUI.setCloudStatus === 'function') {
+      const mapped = tone === 'ok' ? 'ok' : tone === 'busy' ? 'syncing' : tone === 'warn' ? 'err' : 'disconnected';
+      global.IeltsUI.setCloudStatus({ state: mapped, text, detail: text });
+    }
   }
 
   async function pullAndMergeProgress() {
@@ -547,56 +552,47 @@
     style.textContent = `
       .gh-bank-overlay {
         position: fixed; inset: 0; z-index: 99999;
-        background: rgba(247, 245, 240, 0.95);
-        backdrop-filter: blur(8px);
+        background: rgba(10, 11, 14, .45);
         display: flex; align-items: center; justify-content: center;
-        padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+        padding: 16px;
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
       }
       .gh-bank-card {
-        width: 100%; max-width: 440px; background: #ffffff;
-        border: 1px solid #e6e1d6; border-top: 3px solid #b81c24; border-radius: 12px;
-        padding: 26px 26px 22px; box-shadow: 0 12px 32px rgba(26, 29, 35, .1);
-        color: #1a1d23;
+        width: 100%; max-width: 440px;
+        background: var(--surface, #ffffff); color: var(--text, #111318);
+        border: 1px solid var(--border, #e3e5ea); border-radius: var(--radius-lg, 12px);
+        padding: 24px; box-shadow: var(--shadow-lg, 0 16px 40px rgba(16, 18, 24, .16));
       }
       .gh-bank-card h2 {
-        margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-spacing: .03em;
-        font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+        margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600;
+        letter-spacing: -0.01em; color: var(--text, #111318);
       }
-      .gh-bank-card p { margin: 0 0 14px; font-size: 13px; color: #4e5562; line-height: 1.6; }
-      .gh-bank-card code { padding: 1px 5px; border-radius: 4px; background: #f1eee6; color: #004b8d; font-size: 12px; }
-      .gh-bank-card label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 6px; color: #4e5562; }
+      .gh-bank-card p { margin: 0 0 14px; font-size: 13px; color: var(--text-2, #4a4f5c); line-height: 1.6; }
+      .gh-bank-card code {
+        padding: 1px 6px; border-radius: 5px; background: var(--surface-2, #f2f3f5);
+        color: var(--primary-text, #4b56c0); font-size: 12px;
+        font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+      }
+      .gh-bank-card label { display: block; font-size: 12px; font-weight: 500; margin: 12px 0 6px; color: var(--text-2, #4a4f5c); }
       .gh-bank-card input {
-        width: 100%; box-sizing: border-box; padding: 10px 12px;
-        border: 1px solid #d6d0c2; border-radius: 8px; font-size: 14px; outline: none;
-        background: #ffffff; color: #1a1d23;
+        width: 100%; box-sizing: border-box; height: 36px; padding: 0 11px;
+        border: 1px solid var(--border-strong, #cfd3da); border-radius: var(--radius, 8px);
+        font-size: 14px; outline: none;
+        background: var(--surface, #ffffff); color: var(--text, #111318);
       }
-      .gh-bank-card input:focus { border-color: #004b8d; box-shadow: 0 0 0 3px rgba(0,75,141,.12); }
+      .gh-bank-card input:focus {
+        border-color: var(--primary, #5e6ad2);
+        box-shadow: 0 0 0 3px var(--primary-ring, rgba(94, 106, 210, .35));
+      }
       .gh-bank-btn {
-        margin-top: 16px; width: 100%; padding: 11px 16px; border: 0; border-radius: 8px;
-        background: #004b8d; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+        margin-top: 16px; width: 100%; height: 36px; padding: 0 16px; border: 0;
+        border-radius: var(--radius, 8px); background: var(--primary, #5e6ad2);
+        color: #ffffff; font-size: 14px; font-weight: 500; cursor: pointer;
       }
-      .gh-bank-btn:hover:not(:disabled) { background: #003a70; }
-      .gh-bank-btn:disabled { opacity: .6; cursor: not-allowed; }
-      .gh-bank-err { margin-top: 10px; font-size: 12px; color: #b81c24; min-height: 16px; }
-      .gh-bank-bar {
-        position: fixed; right: 16px; bottom: 16px; z-index: 9990;
-        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-        background: rgba(255,255,255,.94); backdrop-filter: blur(8px);
-        border: 1px solid #e6e1d6; border-radius: 999px;
-        padding: 6px 12px; box-shadow: 0 6px 18px rgba(26,29,35,.08);
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
-        font-size: 12px; color: #1a1d23;
-      }
-      .gh-bank-status[data-tone="ok"] { color: #2e7562; font-weight: 600; }
-      .gh-bank-status[data-tone="busy"] { color: #004b8d; }
-      .gh-bank-status[data-tone="warn"] { color: #b81c24; font-weight: 600; }
-      .gh-bank-bar button, .gh-bank-bar a {
-        border: 1px solid #d6d0c2; background: #f7f5f0; color: #4e5562;
-        border-radius: 6px; padding: 4px 10px; font-size: 12px;
-        text-decoration: none; cursor: pointer; line-height: 1.3;
-      }
-      .gh-bank-bar button:hover, .gh-bank-bar a:hover { background: #e7eef6; border-color: #004b8d; color: #004b8d; }
-      .gh-bank-bar button.danger { color: #b81c24; }
+      .gh-bank-btn:hover:not(:disabled) { background: var(--primary-hover, #4f5bc4); }
+      .gh-bank-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .gh-bank-err { margin-top: 10px; font-size: 12px; color: var(--danger, #d6363c); min-height: 16px; }
+      .gh-bank-bar { display: none; }
       .pdf-unavailable-state, .exam-item-pdf-unavailable { display: none !important; }
     `;
     document.head.appendChild(style);
@@ -610,17 +606,19 @@
       const overlay = document.createElement('div');
       overlay.id = 'gh-bank-login';
       overlay.className = 'gh-bank-overlay';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
       overlay.innerHTML = `
         <div class="gh-bank-card">
-          <h2>雅思阅读机考 · 私有题库登录</h2>
-          <p>公开站点不含任何题目。请输入仅授权 <code>${getRepo()}</code>（<code>Contents: Read and write</code>）的 GitHub Fine-grained Token；登录一次本机长期免登。</p>
+          <h2>连接私有题库</h2>
+          <p>公开站点不含题目数据。请输入仅授权 <code>${getRepo()}</code>（<code>Contents: Read and write</code>）的 GitHub Fine-grained Token；验证一次后本机长期免登。</p>
           <label for="gh-bank-repo-input">题库仓库</label>
           <input id="gh-bank-repo-input" type="text" value="${getRepo()}" autocomplete="off">
           <label for="gh-bank-token-input">GitHub Token</label>
           <input id="gh-bank-token-input" type="password" placeholder="github_pat_..." autocomplete="off">
           <button id="gh-bank-submit" class="gh-bank-btn" type="button">验证并进入</button>
           <div id="gh-bank-err" class="gh-bank-err"></div>
-          ${isExamSubpage ? '<p style="margin-top:10px"><a href="../../../" style="color:#1d4ed8;font-size:12px;">← 返回阅读机考首页</a></p>' : ''}
+          ${isExamSubpage ? '<p style="margin-top:10px"><a href="../../../" style="color:var(--primary-text,#4b56c0);font-size:12px;">返回阅读机考首页</a></p>' : ''}
         </div>
       `;
       document.body.appendChild(overlay);
@@ -750,67 +748,42 @@
     }
   }
 
-  function initQuestThemeToggle() {
-    const btn = document.getElementById('quest-theme-btn');
-    const label = document.getElementById('quest-theme-label');
-    if (!btn || btn.dataset.bound === '1') return;
-    btn.dataset.bound = '1';
-    const modes = [
-      { id: '', label: '纸本' },
-      { id: 'sepia', label: '护眼' },
-      { id: 'dark', label: '夜间' },
-    ];
-    function apply(id) {
-      if (id) document.documentElement.dataset.theme = id;
-      else delete document.documentElement.dataset.theme;
-      try {
-        if (id) localStorage.setItem('ielts-theme', id);
-        else localStorage.removeItem('ielts-theme');
-      } catch (_) {}
-      const hit = modes.find(m => m.id === id) || modes[0];
-      if (label) label.textContent = hit.label;
-    }
-    apply(document.documentElement.dataset.theme || '');
-    btn.addEventListener('click', () => {
-      const cur = document.documentElement.dataset.theme || '';
-      const idx = modes.findIndex(m => m.id === cur);
-      apply(modes[(idx + 1) % modes.length].id);
-    });
-  }
-
   function mountSyncBar() {
-    initQuestThemeToggle();
     if (document.getElementById('gh-bank-bar')) return;
     injectStyles();
     const bar = document.createElement('div');
     bar.id = 'gh-bank-bar';
     bar.className = 'gh-bank-bar';
-    bar.innerHTML = `
-      <span class="gh-bank-status" id="gh-bank-status">正在连接…</span>
-      <button type="button" id="gh-bank-triage-btn">复制 AI 体检包</button>
-      <button type="button" id="gh-bank-sync-btn">同步进度</button>
-      <a href="./manage.html">题库管理</a>
-      <a href="../">雅思总览</a>
-      <button type="button" class="danger" id="gh-bank-logout-btn">退出</button>
-    `;
-    const slot = document.getElementById('gh-bank-slot');
-    (slot || document.body).appendChild(bar);
+    bar.innerHTML = '<span class="gh-bank-status" id="gh-bank-status">正在连接…</span>';
+    document.body.appendChild(bar);
     state.barEl = bar;
     state.statusEl = bar.querySelector('#gh-bank-status');
 
-    bar.querySelector('#gh-bank-triage-btn').addEventListener('click', copyLatestTriagePack);
-    bar.querySelector('#gh-bank-sync-btn').addEventListener('click', async () => {
+    const doManualSync = async () => {
       invalidateCache();
       await ensureManifest().catch(() => {});
       await ensureExplanationManifest().catch(() => {});
       await pullAndMergeProgress().catch(() => {});
       await pushProgress('manual');
-    });
-    bar.querySelector('#gh-bank-logout-btn').addEventListener('click', () => {
-      if (!confirm('确认清除本机保存的 GitHub Token 并退出登录？（本地未同步记录不会删除）')) return;
-      setToken('');
-      location.reload();
-    });
+      if (global.IeltsUI) global.IeltsUI.toast('进度同步完成', 'success');
+    };
+
+    if (global.IeltsUI) {
+      global.IeltsUI.registerMoreMenuItems([
+        { label: '立即同步', icon: 'refresh-cw', onClick: doManualSync },
+        { label: '复制 AI 体检包', icon: 'clipboard-copy', onClick: async () => {
+          await copyLatestTriagePack();
+          if (global.IeltsUI) global.IeltsUI.toast('已复制最新 AI 体检包', 'success');
+        }},
+      ]);
+      global.IeltsUI.onCloudClick(() => {
+        if (!getToken()) {
+          showLoginModal(false).then(() => location.reload());
+        } else {
+          doManualSync();
+        }
+      });
+    }
   }
 
   async function bootMainPage() {
