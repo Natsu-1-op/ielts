@@ -1,14 +1,145 @@
-<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f5f7"><title>雅思阅读 · 原句与拓展</title><link rel="stylesheet" href="style.css?v=20261209"></head><body>
-<header><div class="wrap brand"><a class="brand-name" href="./"><span class="mark" aria-hidden="true">读</span>雅思阅读</a><a class="home-link" href="../">雅思总览</a><details class="more-menu"><summary aria-label="备份与更多选项">⋯</summary><div class="menu-panel"><a href="manage.html">管理词库</a><button id="export">导出进度</button><button id="import">导入进度</button><button id="cloudRetry">重试同步</button><input id="file" type="file" accept="application/json,.json" hidden><p>本地文件版的旧进度，可导出 JSON 后在这里导入。</p></div></details></div></header>
-<main class="wrap"><section class="intro"><div><div class="eyebrow">READING RECALL</div><h1>读懂一句，<span>记住一词。</span></h1></div><span id="cloudStatus" class="cloud-state" role="status">正在连接…</span></section>
-<section class="stats"><div class="stat"><b id="total">0</b>标记表达</div><div class="stat"><b id="due">0</b>现在可练</div><div class="stat"><b id="stable">0</b>熟悉以上</div><div class="stat"><b id="today">0</b>今日已复习词</div></section>
-<section class="controls"><div class="controlrow"><details class="study-settings"><summary><span class="setting-name">复习设置</span><span id="settingSummary">原句认义 · 全部套题</span></summary><div class="settings-panel"><div class="selectors"><label>来源<select id="book" aria-label="来源筛选"><option value="">全部套题</option></select></label><label>练习方式<select id="mode" aria-label="练习方式"><option value="context">原句认义</option><option value="cloze">原句填空</option><option value="zh">中文回忆英文</option><option value="extension">拓展语境</option><option value="mix">原句 / 填空混合</option></select></label><label>练习范围<select id="scope" aria-label="练习范围"><option value="due">到期和未学</option><option value="weak">还不熟（0–2级）</option><option value="all">全部表达（额外练习）</option></select></label></div><p id="modeNote" class="sub"></p></div></details><button id="start" class="primary">开始一组</button></div></section>
-<div class="daily-target"><p id="planNote" class="sub" role="status">每日词单尚未生成</p><div class="goal-editor"><label for="dailyGoal">每日目标</label><input id="dailyGoal" type="number" min="1" max="200" value="30" inputmode="numeric"><span>词</span><button id="saveGoal" type="button">保存</button></div></div><p id="availability" class="sub" role="status"></p><button id="allToday" type="button" hidden>查看全部今日词</button><div id="notice" class="notice" role="status"></div><div class="progress"><i id="progress" style="width:0"></i></div>
-<section id="studyCard" class="card" aria-live="polite"><div id="meta" class="tag">每组最多 10 个表达</div><div id="prompt" class="prompt">从熟悉的句子，<br>找回那个词。</div><div id="phonetic" class="phonetic" aria-live="polite"></div><div id="sentence" class="sentence"></div><p id="instruction" class="sub">点“开始一组”，先回忆，再揭晓。原句、文中义与拓展用法都会保留。</p><textarea id="guess" aria-label="你的回忆" placeholder="写下你的回忆，也可以先在心里回答……" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" disabled></textarea><div id="answer" class="answer hidden"></div></section>
-<section id="sessionReview" class="card session-review hidden" aria-label="本组回顾" aria-live="polite"></section>
-<div class="help-area"><details class="reference"><summary>最近的组次回顾</summary><p class="sub">保留最近10组，联网后跨设备同步；点开组次和表达查看原句与拓展。</p><p id="groupSyncStatus" class="sub" role="status">正在连接组次记录…</p><div id="recentGroupList"></div></details><details class="reference"><summary>建议怎么练？</summary><p>先用原句认义回顾语境，再用原句填空或中文回忆英文练习提取。较熟后练拓展语境；每组最多10个表达，不必一次记住所有义项。</p></details><details class="reference"><summary>熟练度与旧版记录</summary><p>认义、英文提取、拓展迁移独立记录。忘记后每隔3分钟巩固一次，连续独立记起3次，当天完成后进入1、3、7、14、30天复习计划；未完成的词在北京时间零点回到0/3，可立即开始巩固。没想起、模糊或拼错都按“不记得”。间隔是实用规则，非精确遗忘预测。</p><p>旧版综合记录单独保留。拼错或读过解释，都不自动算独立回忆。</p><div id="legacy" class="sub"></div></details><details class="reference" id="libraryReference"><summary>词汇库与复习记录</summary><input id="search" type="search" placeholder="搜索表达、释义或来源"><div class="tablewrap"><table><thead><tr><th>表达 / 来源</th><th>文中义与资料</th><th>认义 / 英文提取 / 拓展迁移</th></tr></thead><tbody id="rows"></tbody></table></div></details></div>
-<p class="foot">每个表达的出处见词卡。进度联网自动同步，离线先保存在本机。</p></main>
-<footer class="action-dock"><div class="wrap"><div class="actions question-actions"><button id="reveal" class="primary" disabled>揭晓答案</button></div><div id="rating" class="actions rating-actions hidden"><button data-rate="again">不记得<small>3分钟后巩固</small></button><button data-rate="good" class="primary">记得<small>独立想起</small></button></div></div></footer>
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>雅思阅读 · 原句与拓展</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ielts-theme');
+        if (t === 'sepia') { t = 'light'; localStorage.setItem('ielts-theme', 'light'); }
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        if (localStorage.getItem('ielts-sidebar') === 'collapsed') {
+          document.documentElement.setAttribute('data-sidebar', 'collapsed');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../shared/ui/tokens.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/components.css?v=4">
+  <link rel="stylesheet" href="../shared/ui/shell.css?v=4">
+  <link rel="stylesheet" href="style.css?v=20261227">
+</head>
+<body data-active-nav="reading-vocab" data-page-title="阅读词库">
+<div hidden aria-hidden="true">
+  <button id="export" type="button">导出进度</button>
+  <button id="import" type="button">导入进度</button>
+  <button id="cloudRetry" type="button">重试同步</button>
+  <input id="file" type="file" accept="application/json,.json" hidden>
+</div>
+<main class="wrap">
+  <section class="intro">
+    <div>
+      <div class="eyebrow">READING RECALL</div>
+      <h1>读懂一句，<span>记住一词。</span></h1>
+    </div>
+    <span id="cloudStatus" class="cloud-state" role="status">正在连接…</span>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><b id="total">0</b>标记表达</div>
+    <div class="stat"><b id="due">0</b>现在可练</div>
+    <div class="stat"><b id="stable">0</b>熟悉以上</div>
+    <div class="stat"><b id="today">0</b>今日已复习词</div>
+  </section>
+
+  <section class="controls">
+    <div class="controlrow">
+      <details class="study-settings">
+        <summary><span class="setting-name">复习设置</span><span id="settingSummary">原句认义 · 全部套题</span></summary>
+        <div class="settings-panel">
+          <div class="selectors">
+            <label>来源<select id="book" aria-label="来源筛选"><option value="">全部套题</option></select></label>
+            <label>练习方式<select id="mode" aria-label="练习方式"><option value="context">原句认义</option><option value="cloze">原句填空</option><option value="zh">中文回忆英文</option><option value="extension">拓展语境</option><option value="mix">原句 / 填空混合</option></select></label>
+            <label>练习范围<select id="scope" aria-label="练习范围"><option value="due">到期和未学</option><option value="weak">还不熟（0–2级）</option><option value="all">全部表达（额外练习）</option></select></label>
+          </div>
+          <p id="modeNote" class="sub"></p>
+        </div>
+      </details>
+      <button id="start" class="primary">开始一组</button>
+    </div>
+  </section>
+
+  <div class="daily-target">
+    <p id="planNote" class="sub" role="status">每日词单尚未生成</p>
+    <div class="goal-editor">
+      <label for="dailyGoal">每日目标</label>
+      <input id="dailyGoal" type="number" min="1" max="200" value="30" inputmode="numeric">
+      <span>词</span>
+      <button id="saveGoal" type="button">保存</button>
+    </div>
+  </div>
+  <p id="availability" class="sub" role="status"></p>
+  <button id="allToday" type="button" hidden>查看全部今日词</button>
+  <div id="notice" class="notice" role="status"></div>
+  <div class="progress"><i id="progress" style="width:0"></i></div>
+
+  <section id="studyCard" class="card" aria-live="polite">
+    <div id="meta" class="tag">每组最多 10 个表达</div>
+    <div id="prompt" class="prompt">从熟悉的句子，<br>找回那个词。</div>
+    <div id="phonetic" class="phonetic" aria-live="polite"></div>
+    <div id="sentence" class="sentence"></div>
+    <p id="instruction" class="sub">点“开始一组”，先回忆，再揭晓。原句、文中义与拓展用法都会保留。</p>
+    <textarea id="guess" aria-label="你的回忆" placeholder="写下你的回忆，也可以先在心里回答……" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" disabled></textarea>
+    <div id="answer" class="answer hidden"></div>
+  </section>
+
+  <section id="sessionReview" class="card session-review hidden" aria-label="本组回顾" aria-live="polite"></section>
+
+  <div class="help-area">
+    <details class="reference"><summary>最近的组次回顾</summary><p class="sub">保留最近10组，联网后跨设备同步；点开组次和表达查看原句与拓展。</p><p id="groupSyncStatus" class="sub" role="status">正在连接组次记录…</p><div id="recentGroupList"></div></details>
+    <details class="reference"><summary>建议怎么练？</summary><p>先用原句认义回顾语境，再用原句填空或中文回忆英文练习提取。较熟后练拓展语境；每组最多10个表达，不必一次记住所有义项。</p></details>
+    <details class="reference"><summary>熟练度与旧版记录</summary><p>认义、英文提取、拓展迁移独立记录。忘记后每隔3分钟巩固一次，连续独立记起3次，当天完成后进入1、3、7、14、30天复习计划；未完成的词在北京时间零点回到0/3，可立即开始巩固。没想起、模糊或拼错都按“不记得”。间隔是实用规则，非精确遗忘预测。</p><p>旧版综合记录单独保留。拼错或读过解释，都不自动算独立回忆。</p><div id="legacy" class="sub"></div></details>
+    <details class="reference" id="libraryReference"><summary>词汇库与复习记录</summary><input id="search" type="search" placeholder="搜索表达、释义或来源"><div class="tablewrap"><table><thead><tr><th>表达 / 来源</th><th>文中义与资料</th><th>认义 / 英文提取 / 拓展迁移</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+  </div>
+
+  <p class="foot">每个表达的出处见词卡。进度联网自动同步，离线先保存在本机。快捷键：Space 揭晓答案，1 不记得，2 记得。</p>
+</main>
+
+<footer class="action-dock">
+  <div class="wrap">
+    <div class="actions question-actions"><button id="reveal" class="primary" disabled>揭晓答案</button></div>
+    <div id="rating" class="actions rating-actions hidden">
+      <button data-rate="again">不记得<small>3分钟后巩固 (1)</small></button>
+      <button data-rate="good" class="primary">记得<small>独立想起 (2)</small></button>
+    </div>
+  </div>
+</footer>
+
+<script src="../shared/ui/icons.js?v=4"></script>
+<script src="../shared/ui/shell.js?v=4"></script>
+<script>
+  if (window.IeltsUI && window.IeltsUI.registerMoreMenuItems) {
+    window.IeltsUI.registerMoreMenuItems([
+      { label: '管理词库', icon: 'settings', href: 'manage.html' },
+      { label: '导出进度', icon: 'download', onClick: function () { document.getElementById('export').click(); } },
+      { label: '导入进度', icon: 'upload', onClick: function () { document.getElementById('import').click(); } },
+      { label: '重试同步', icon: 'refresh-cw', onClick: function () { document.getElementById('cloudRetry').click(); } }
+    ]);
+  }
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!document.body.classList.contains('is-studying')) return;
+    if (e.code === 'Space' && !document.body.classList.contains('answer-open')) {
+      var rev = document.getElementById('reveal');
+      if (rev && !rev.disabled) { e.preventDefault(); rev.click(); }
+    } else if (e.key === '1' && document.body.classList.contains('answer-open')) {
+      var b1 = document.querySelector('[data-rate="again"]');
+      if (b1 && !b1.disabled) { e.preventDefault(); b1.click(); }
+    } else if (e.key === '2' && document.body.classList.contains('answer-open')) {
+      var b2 = document.querySelector('[data-rate="good"]');
+      if (b2 && !b2.disabled) { e.preventDefault(); b2.click(); }
+    }
+  });
+</script>
 <script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=ielts-1"></script>
@@ -149,4 +280,6 @@ async function initWords(){
   setInterval(()=>{if(!current)stats()},30000);scheduleMidnight();
 }
 $('start').disabled=true;initWords();
-</script></body></html>
+</script>
+</body>
+</html>
