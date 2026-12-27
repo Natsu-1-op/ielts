@@ -432,3 +432,57 @@
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+/* Global Auth Lock Gate */
+body.is-auth-locked #app-content,
+body.is-auth-locked .action-dock {
+  display: none !important;
+}
+
+.app-auth-gate {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-8) var(--sp-4);
+}
+.app-auth-gate[hidden] {
+  display: none !important;
+}
+.app-auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-6);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.app-auth-icon {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto var(--sp-3);
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-auth-title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+.app-auth-desc {
+  margin: 0 0 var(--sp-5);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.app-auth-btn {
+  width: 100%;
+  justify-content: center;
+}

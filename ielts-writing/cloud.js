@@ -70,10 +70,14 @@
   let applying = false;
   let timer;
   const panel = document.getElementById('cloud-panel');
-  const state = panel.querySelector('output');
-  const button = panel.querySelector('[data-sync]');
-  const exportCopy = panel.querySelector('[data-conflicts]');
-  const show = message => { state.textContent = message; };
+  const state = panel ? panel.querySelector('output') : null;
+  const statusBadge = document.getElementById('cloudStatus');
+  const button = panel ? panel.querySelector('[data-sync]') : null;
+  const exportCopy = panel ? panel.querySelector('[data-conflicts]') : null;
+  const show = message => {
+    if (state) state.textContent = message;
+    if (statusBadge) statusBadge.textContent = message;
+  };
 
   function apply(snapshot) {
     applying = true;
@@ -143,17 +147,16 @@
     if (running) return;
     if (!navigator.onLine) { show('离线 · 写作保存在本机'); return; }
     running = true;
-    button.disabled = true;
-    show('正在同步写作…');
+    if (button) button.disabled = true;
+    show('正在同步…');
     try {
       await exchange();
-      show('写作已同步 · ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}));
+      show('已同步 · ' + new Date().toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}));
     } catch (error) {
-      show(error instanceof TypeError || error.name === 'AbortError' ? '网络不可用 · 写作保存在本机' : error.message);
-      panel.open = true;
+      show(error instanceof TypeError || error.name === 'AbortError' ? '离线 · 保存在本机' : error.message);
     } finally {
       running = false;
-      button.disabled = false;
+      if (button) button.disabled = false;
     }
   }
 

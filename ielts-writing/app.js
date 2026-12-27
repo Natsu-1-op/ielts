@@ -91,7 +91,16 @@
     visible('dock-rating-actions', active && revealed);
     if (active) {
       label('dock-reveal', isError ? '查看改法' : '查看答案');
-      $('dock-good').innerHTML = isError ? '认识<small>一眼看出</small>' : '认识<small>独立想起</small>';
+      $('dock-good').innerHTML = isError ? '认识<small>一眼看出 (2)</small>' : '认识<small>独立想起 (2)</small>';
+    }
+    const bar = $('study-progress');
+    if (bar) {
+      const cur = isError ? errorSession : session;
+      const pct = cur && cur.words.length ? (cur.index / cur.words.length) * 100 : 0;
+      bar.style.width = pct + '%';
+    }
+    if ($('study-idle')) {
+      $('study-idle').hidden = !($('card').hidden && $('finish').hidden);
     }
   }
 
@@ -163,14 +172,22 @@
       }
       const newCount = matching.filter(word => !progress[word.id]).length;
       const remainingNew = remainingNewQuota(now);
+      if ($('stat-total')) label('stat-total', String(total));
+      if ($('stat-due')) label('stat-due', String(due));
+      if ($('stat-new')) label('stat-new', String(newCount));
+      if ($('stat-today')) label('stat-today', String(doneToday));
+      if ($('settingSummary')) {
+        const gName = group() || '全部写作';
+        label('settingSummary', gName + ' · ' + $('limit').value + ' 张');
+      }
       label('daily-goal', '今日目标 ' + DAILY_GOAL + ' 张 · 已完成 ' + doneToday + ' 张');
       $('daily-goal').classList.toggle('is-done', doneToday >= DAILY_GOAL);
       if (newCount > 0) {
         if (remainingNew > 0) {
-          label('start-new', '新卡待学 ' + newCount + ' 张 · 今日可学 ' + Math.min(newCount, remainingNew) + ' 张');
+          label('start-new', '学新卡 (' + Math.min(newCount, remainingNew) + ' 张)');
           $('start-new').disabled = Boolean(session) || Boolean(errorSession);
         } else {
-          label('start-new', '今日新卡已达上限（' + DAILY_NEW_LIMIT + '张）');
+          label('start-new', '今日新卡已达上限');
           $('start-new').disabled = true;
         }
         visible('start-new', true);
@@ -178,7 +195,7 @@
         visible('start-new', false);
       }
       if (maxOverdueDays >= 1) {
-        label('overdue-pill', '最长已过期 ' + maxOverdueDays + ' 天');
+        label('overdue-pill', '已过期 ' + maxOverdueDays + ' 天');
         visible('overdue-pill', true);
       } else {
         visible('overdue-pill', false);
@@ -268,6 +285,9 @@
   function saveSettings() {
     requestedGroup = group();
     writeLocal(settingsKey, {group: requestedGroup, limit: Number($('limit').value)});
+    if ($('settingSummary')) {
+      label('settingSummary', (requestedGroup || '全部写作') + ' · ' + $('limit').value + ' 张');
+    }
   }
 
   function markTarget(target, word, customText, customMatch) {
@@ -698,13 +718,13 @@
     button.onclick = () => { if (errorSession) recordErrorAnswer(button.dataset.dockRate); else recordAnswer(button.dataset.dockRate); };
   });
   document.addEventListener('keydown', event => {
-    if ((!session && !errorSession) || event.metaKey || event.ctrlKey || event.altKey) return;
+    if ((!session && !errorSession) || event.metaKey || event.ctrlKey || event.altKey || document.body.classList.contains('is-auth-locked')) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
     if (errorSession) {
       if (!errorSession.revealed) {
-        if (event.key === ' ' || event.key === 'Enter') {
-          if (tag === 'BUTTON') return;
+        if (event.key === ' ' || event.key === 'Enter' || event.key === '1') {
+          if (tag === 'BUTTON' && event.key !== '1') return;
           event.preventDefault();
           revealErrorCard();
         }
@@ -715,8 +735,8 @@
       return;
     }
     if (!session.revealed) {
-      if (event.key === ' ' || event.key === 'Enter') {
-        if (tag === 'BUTTON') return;
+      if (event.key === ' ' || event.key === 'Enter' || event.key === '1') {
+        if (tag === 'BUTTON' && event.key !== '1') return;
         event.preventDefault();
         reveal();
       }

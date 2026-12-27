@@ -200,6 +200,62 @@
     }
   }
 
+  function isCloudAuthenticated() {
+    if (global.IeltsBank && typeof global.IeltsBank.isAuthenticated === 'function') {
+      return Boolean(global.IeltsBank.isAuthenticated());
+    }
+    return readFallbackCloudAuth().connected;
+  }
+
+  function syncAuthGate() {
+    const authed = isCloudAuthenticated();
+    if (document.body) document.body.classList.toggle('is-auth-locked', !authed);
+    const gate = document.getElementById('app-auth-gate');
+    if (gate) gate.hidden = authed;
+  }
+
+  function ensureBankClient(basePath) {
+    if (global.IeltsBank && typeof global.IeltsBank.showLoginDialog === 'function') {
+      return Promise.resolve(global.IeltsBank);
+    }
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-ielts-bank-loader="1"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(global.IeltsBank), { once: true });
+        existing.addEventListener('error', () => reject(new Error('无法加载私有库连接组件')), { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = (basePath || resolveBasePath()) + 'shared/github-bank.js?v=4';
+      s.dataset.ieltsBankLoader = '1';
+      s.onload = () => resolve(global.IeltsBank);
+      s.onerror = () => reject(new Error('无法加载私有库连接组件'));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function openLoginFlow(basePath) {
+    try {
+      const bank = await ensureBankClient(basePath);
+      if (!bank || typeof bank.showLoginDialog !== 'function') {
+        toast('无法打开连接对话框，请刷新页面重试', 'danger');
+        return false;
+      }
+      const ok = await bank.showLoginDialog();
+      if (ok) {
+        refreshDefaultCloudStatus();
+        syncAuthGate();
+        renderMoreMenu(basePath);
+        toast('已连接私有库', 'success');
+        document.dispatchEvent(new CustomEvent('ielts:cloud-changed', { detail: { connected: true } }));
+      }
+      return ok;
+    } catch (err) {
+      toast((err && err.message) || '连接组件加载失败', 'danger');
+      return false;
+    }
+  }
+
   function deriveShortCloudText(st, fullText, explicitShort) {
     if (explicitShort) return explicitShort;
     if (st === 'ok') return /同步/.test(fullText) ? '已同步' : '已连接';
@@ -250,14 +306,16 @@
       } else {
         updateCloudUI({ state: 'disconnected', text: '未连接', shortText: '未连接', detail: '点击连接 GitHub 私有库' });
       }
+      syncAuthGate();
       return;
     }
     const fallback = readFallbackCloudAuth();
     if (fallback.connected) {
       updateCloudUI({ state: 'ok', text: '已连接', shortText: '已连接', detail: `私有库：${fallback.repoShort}` });
     } else {
-      updateCloudUI({ state: 'disconnected', text: '未连接', shortText: '未连接', detail: '点击前往首页连接 GitHub 私有库' });
+      updateCloudUI({ state: 'disconnected', text: '未连接', shortText: '未连接', detail: '点击连接 GitHub 私有库' });
     }
+    syncAuthGate();
   }
 
   function renderMoreMenu(basePath) {
@@ -281,44 +339,37 @@
       onClick: () => showShortcutsDialog(),
     });
 
-    const bank = global.IeltsBank;
-    if (bank) {
-      items.push({ sep: true });
-      if (bank.isAuthenticated()) {
-        items.push({
-          label: '断开私有库连接',
-          icon: 'log-out',
-          danger: true,
-          onClick: async () => {
-            const ok = await confirmDialog({
-              title: '断开私有库连接',
-              description: '将清除本机保存的 GitHub Token，不会删除云端已同步的数据。',
-              confirmText: '断开连接',
-              danger: true,
-            });
-            if (!ok) return;
-            bank.setToken('');
-            refreshDefaultCloudStatus();
-            renderMoreMenu(basePath);
-            toast('已断开私有库连接', 'info');
-            document.dispatchEvent(new CustomEvent('ielts:cloud-changed', { detail: { connected: false } }));
-          },
-        });
-      } else {
-        items.push({
-          label: '连接私有库',
-          icon: 'cloud',
-          onClick: async () => {
-            const ok = await bank.showLoginDialog();
-            if (ok) {
-              refreshDefaultCloudStatus();
-              renderMoreMenu(basePath);
-              toast('已连接私有库', 'success');
-              document.dispatchEvent(new CustomEvent('ielts:cloud-changed', { detail: { connected: true } }));
-            }
-          },
-        });
-      }
+    items.push({ sep: true });
+    if (isCloudAuthenticated()) {
+      items.push({
+        label: '断开私有库连接',
+        icon: 'log-out',
+        danger: true,
+        onClick: async () => {
+          const ok = await confirmDialog({
+            title: '断开私有库连接',
+            description: '将清除本机保存的 GitHub Token，断开后将锁定页面访问，不会删除云端已同步的数据。',
+            confirmText: '断开连接',
+            danger: true,
+          });
+          if (!ok) return;
+          if (global.IeltsBank && typeof global.IeltsBank.setToken === 'function') {
+            global.IeltsBank.setToken('');
+          } else {
+            try { localStorage.removeItem(FALLBACK_TOKEN_KEY); } catch (_) {}
+          }
+          refreshDefaultCloudStatus();
+          renderMoreMenu(basePath);
+          toast('已断开私有库连接', 'info');
+          document.dispatchEvent(new CustomEvent('ielts:cloud-changed', { detail: { connected: false } }));
+        },
+      });
+    } else {
+      items.push({
+        label: '连接私有库',
+        icon: 'cloud',
+        onClick: () => openLoginFlow(basePath),
+      });
     }
 
     items.forEach(it => {
@@ -450,6 +501,14 @@
             </div>
           </div>
         </header>
+        <section class="app-auth-gate" id="app-auth-gate" aria-label="需要连接私有库" hidden>
+          <div class="app-auth-card">
+            <div class="app-auth-icon">${ic('lock', 22)}</div>
+            <h2 class="app-auth-title">需要连接私有库</h2>
+            <p class="app-auth-desc">本站为个人雅思练习系统，请先验证 GitHub 私有库 Token 后继续使用。</p>
+            <button type="button" class="ui-btn ui-btn--primary app-auth-btn" id="app-auth-connect">${ic('cloud', 16)}<span>连接私有库</span></button>
+          </div>
+        </section>
         <div class="app-content${isFull ? ' app-content--full' : ''}" id="app-content"></div>
       </div>
       <nav class="app-bottom-nav" aria-label="底部导航">
@@ -521,32 +580,23 @@
       }
     });
 
+    // Bind auth gate connect button
+    const authConnectBtn = shell.querySelector('#app-auth-connect');
+    if (authConnectBtn) {
+      authConnectBtn.addEventListener('click', () => openLoginFlow(basePath));
+    }
+
     // Bind cloud status buttons
     const onCloudClick = async () => {
-      if (typeof customCloudHandler === 'function') {
+      if (typeof customCloudHandler === 'function' && isCloudAuthenticated()) {
         customCloudHandler();
         return;
       }
-      const bank = global.IeltsBank;
-      if (!bank) {
-        const fallback = readFallbackCloudAuth();
-        if (fallback.connected) {
-          toast(`已连接私有库 ${fallback.repoShort}`, 'success');
-        } else {
-          toast('请前往「今日」或「阅读机考」连接 GitHub 私有库', 'info');
-        }
-        return;
-      }
-      if (bank.isAuthenticated()) {
-        toast(`已连接私有库 ${bank.getRepo().split('/').pop()}`, 'success');
+      if (isCloudAuthenticated()) {
+        const repoShort = global.IeltsBank ? global.IeltsBank.getRepo().split('/').pop() : readFallbackCloudAuth().repoShort;
+        toast(`已连接私有库 ${repoShort}`, 'success');
       } else {
-        const ok = await bank.showLoginDialog();
-        if (ok) {
-          refreshDefaultCloudStatus();
-          renderMoreMenu(basePath);
-          toast('已连接私有库', 'success');
-          document.dispatchEvent(new CustomEvent('ielts:cloud-changed', { detail: { connected: true } }));
-        }
+        await openLoginFlow(basePath);
       }
     };
     shell.querySelector('#app-topbar-cloud').addEventListener('click', onCloudClick);
@@ -557,6 +607,7 @@
 
     global.addEventListener('load', () => {
       if (lastCloudState.state === 'disconnected') refreshDefaultCloudStatus();
+      else syncAuthGate();
       renderMoreMenu(basePath);
     });
     global.addEventListener('storage', e => {
@@ -564,6 +615,10 @@
         refreshDefaultCloudStatus();
         renderMoreMenu(basePath);
       }
+    });
+    document.addEventListener('ielts:cloud-changed', () => {
+      syncAuthGate();
+      renderMoreMenu(basePath);
     });
 
     // Keyboard shortcuts
@@ -582,7 +637,7 @@
         return;
       }
 
-      if (editable || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (editable || e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains('is-auth-locked')) return;
 
       if (e.key === '/') {
         const search = document.querySelector('input[type="search"], input[data-search], #search-input, #passage-search, #filter-q, .search-input');
