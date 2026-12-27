@@ -444,11 +444,31 @@
 
     const bottomActive = id => {
       if (id === 'home' && pageId === 'home') return ' is-active';
-      if (id === 'reading' && (pageId === 'reading-exam' || pageId === 'reading-review' || pageId === 'manage')) return ' is-active';
-      if (id === 'writing' && (pageId === 'writing-class' || pageId === 'writing-cards')) return ' is-active';
-      if (id === 'speaking' && (pageId === 'speaking-ai' || pageId === 'speaking-daily')) return ' is-active';
+      if (id === 'reading-review' && pageId === 'reading-review') return ' is-active';
+      if (id === 'writing-cards' && pageId === 'writing-cards') return ' is-active';
+      if (id === 'speaking-ai' && pageId === 'speaking-ai') return ' is-active';
+      if (id === 'more' && (pageId === 'reading-exam' || pageId === 'writing-class' || pageId === 'speaking-daily' || pageId === 'manage')) return ' is-active';
       return '';
     };
+
+    const hasDueInMap = map => {
+      if (!map || typeof map !== 'object') return false;
+      const now = Date.now();
+      for (const rec of Object.values(map)) {
+        if (rec && typeof rec === 'object' && (rec.reviews > 0 || rec.phase === 'learning') && (rec.due || 0) <= now) return true;
+      }
+      return false;
+    };
+    let hasReadingDue = false;
+    let hasWritingDue = false;
+    try {
+      const rs = JSON.parse(localStorage.getItem('ielts.reading.recall.v1') || 'null');
+      if (rs && typeof rs === 'object') hasReadingDue = hasDueInMap(rs.progress || rs.legacyProgress);
+    } catch (_) {}
+    try {
+      const ws = JSON.parse(localStorage.getItem('ielts-writing-progress-v1') || 'null');
+      hasWritingDue = hasDueInMap(ws);
+    } catch (_) {}
 
     shell.innerHTML = `
       <div class="app-drawer-backdrop" id="app-drawer-backdrop"></div>
@@ -514,10 +534,10 @@
       <nav class="app-bottom-nav" aria-label="底部导航">
         <div class="app-bottom-nav-inner">
           <a class="app-bottom-tab${bottomActive('home')}" href="${basePath}">${ic('layout-dashboard', 19)}<span>今日</span></a>
-          <a class="app-bottom-tab${bottomActive('reading')}" href="${basePath}ielts-reading-exam/">${ic('book-open', 19)}<span>阅读</span></a>
-          <a class="app-bottom-tab${bottomActive('writing')}" href="${basePath}ielts-writing-class/">${ic('pen-line', 19)}<span>写作</span></a>
-          <a class="app-bottom-tab${bottomActive('speaking')}" href="${basePath}ielts-speaking-ai/">${ic('mic', 19)}<span>口语</span></a>
-          <button type="button" class="app-bottom-tab" id="app-bottom-more">${ic('menu', 19)}<span>更多</span></button>
+          <a class="app-bottom-tab${bottomActive('reading-review')}" href="${basePath}ielts-reading/"><span class="app-bottom-icon">${ic('book-marked', 19)}${hasReadingDue ? '<i class="app-bottom-dot" aria-hidden="true"></i>' : ''}</span><span>背词</span></a>
+          <a class="app-bottom-tab${bottomActive('writing-cards')}" href="${basePath}ielts-writing/"><span class="app-bottom-icon">${ic('layers', 19)}${hasWritingDue ? '<i class="app-bottom-dot" aria-hidden="true"></i>' : ''}</span><span>写作卡</span></a>
+          <a class="app-bottom-tab${bottomActive('speaking-ai')}" href="${basePath}ielts-speaking-ai/">${ic('mic', 19)}<span>口语</span></a>
+          <button type="button" class="app-bottom-tab${bottomActive('more')}" id="app-bottom-more">${ic('menu', 19)}<span>更多</span></button>
         </div>
       </nav>
     `;
