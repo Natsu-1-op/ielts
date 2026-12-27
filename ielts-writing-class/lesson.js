@@ -26,27 +26,39 @@ function saveReasons() {
   try { localStorage.setItem(reasonStorageKey, JSON.stringify(reasonChains)); } catch {}
 }
 
-function getReasonChain(lessonId = lesson ? lesson.id : '') {
-  const arr = lessonId && Array.isArray(reasonChains[lessonId]) ? reasonChains[lessonId] : [];
-  return [0, 1, 2, 3].map(i => String(arr[i] || ''));
+const FOUR_STEP_TEMPLATE = '1. 立场：\n2. 核心理由：\n3. 为什么成立：\n4. 例子或结果：';
+
+function formatLegacyReasons(arr) {
+  if (!Array.isArray(arr) || !arr.some(Boolean)) return '';
+  const labels = ['立场', '核心理由', '为什么成立', '例子或结果'];
+  return arr.map((v, i) => String(v || '').trim() ? `${i + 1}. ${labels[i] || '要点'}：${String(v).trim()}` : '').filter(Boolean).join('\n');
 }
 
-function readReasonInputs() {
-  return [0, 1, 2, 3].map(i => {
-    const el = $('rc-' + i);
-    return el ? el.value.trim() : '';
-  });
+function getOutlineText(lessonId = lesson ? lesson.id : '') {
+  if (!lessonId) return '';
+  const raw = reasonChains[lessonId];
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw)) return formatLegacyReasons(raw);
+  return '';
+}
+
+function readOutlineText() {
+  const el = $('outline-input');
+  return el ? el.value.trim() : '';
+}
+
+function readOutlineLines() {
+  const text = readOutlineText();
+  return text ? text.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
 }
 
 function syncReasonInputs() {
   if (!lesson) return;
-  const vals = getReasonChain(lesson.id);
-  [0, 1, 2, 3].forEach(i => {
-    const el = $('rc-' + i);
-    if (el && el.value !== vals[i]) el.value = vals[i];
-  });
+  const text = getOutlineText(lesson.id);
+  const el = $('outline-input');
+  if (el && el.value !== text) el.value = text;
   const panel = $('reason-chain-panel');
-  if (panel) panel.open = lesson.rounds.length === 0;
+  if (panel) panel.open = Boolean(text.trim());
 }
 
 function saveTimers() {
@@ -285,8 +297,11 @@ function accept(raw) {
   if (string(exportedDraft, 16000) && !Object.hasOwn(data.drafts, savedKey)) {
     data.drafts[savedKey] = exportedDraft;
   }
-  if (raw.initialEvidence && Array.isArray(raw.initialEvidence.reasonChainZh) && raw.initialEvidence.reasonChainZh.some(Boolean)) {
-    reasonChains[incoming.id] = [0, 1, 2, 3].map(i => String(raw.initialEvidence.reasonChainZh[i] || ''));
+  if (raw.initialEvidence && typeof raw.initialEvidence.outline === 'string' && raw.initialEvidence.outline.trim()) {
+    reasonChains[incoming.id] = raw.initialEvidence.outline.trim();
+    saveReasons();
+  } else if (raw.initialEvidence && Array.isArray(raw.initialEvidence.reasonChainZh) && raw.initialEvidence.reasonChainZh.some(Boolean)) {
+    reasonChains[incoming.id] = formatLegacyReasons(raw.initialEvidence.reasonChainZh);
     saveReasons();
   }
   pauseTimer(false);
@@ -602,11 +617,9 @@ $('active-notes').addEventListener('click', event => {
 $('editor').onsubmit = async event => {
   event.preventDefault();
   pauseTimer(true);
-  const reasons = readReasonInputs();
-  const reasonBlock = (!lesson.rounds.length && reasons.some(Boolean))
-    ? '四行中文理由链：\n' + reasons.map((r, i) => `${i + 1}. ${r}`).join('\n') + '\n\n'
-    : '';
-  const context = '练习：' + lesson.id + '\n' + $('draft-label').textContent + timerSummarySuffix() + '\n\n' + reasonBlock;
+  const outlineText = readOutlineText();
+  const outlineBlock = outlineText ? '写前提纲：\n' + outlineText + '\n\n' : '';
+  const context = '练习：' + lesson.id + '\n' + $('draft-label').textContent + timerSummarySuffix() + '\n\n' + outlineBlock;
   try {
     await navigator.clipboard.writeText(context + $('draft').value);
     status('已复制。把草稿粘贴到聊天中，老师就能基于原文批注。');
@@ -620,15 +633,31 @@ $('editor').onsubmit = async event => {
   }
 };
 
-[0, 1, 2, 3].forEach(i => {
-  const el = $('rc-' + i);
-  if (!el) return;
-  el.addEventListener('input', () => {
+if ($('outline-input')) {
+  $('outline-input').addEventListener('input', () => {
     if (!lesson) return;
-    reasonChains[lesson.id] = readReasonInputs();
+    reasonChains[lesson.id] = $('outline-input').value;
     saveReasons();
   });
-});
+}
+if ($('outline-tpl-4')) {
+  $('outline-tpl-4').addEventListener('click', () => {
+    const el = $('outline-input');
+    if (!el) return;
+    el.value = el.value.trim() ? el.value.trimEnd() + '\n' + FOUR_STEP_TEMPLATE : FOUR_STEP_TEMPLATE;
+    if (lesson) { reasonChains[lesson.id] = el.value; saveReasons(); }
+    el.focus();
+  });
+}
+if ($('outline-clear')) {
+  $('outline-clear').addEventListener('click', () => {
+    const el = $('outline-input');
+    if (!el) return;
+    el.value = '';
+    if (lesson) { reasonChains[lesson.id] = ''; saveReasons(); }
+    el.focus();
+  });
+}
 
 async function ensureBankAuth() {
   const bank = window.IeltsBank;
@@ -710,7 +739,8 @@ if ($('gh-submit-lesson')) {
       const elapsedMs = currentElapsedMs(getTimerState());
       const elapsedStr = elapsedMs >= 5000 ? formatDurationCn(elapsedMs) : '未计时';
       const nowIso = new Date().toISOString();
-      const reasons = readReasonInputs();
+      const outlineText = readOutlineText();
+      const outlineLines = readOutlineLines();
       const payload = Object.assign({}, base, {
         title: lesson.title,
         prompt: lesson.prompt,
@@ -726,7 +756,8 @@ if ($('gh-submit-lesson')) {
       });
       if (lesson.rounds.length === 0 || !payload.initialEvidence) {
         payload.initialEvidence = Object.assign({}, payload.initialEvidence || {}, {
-          reasonChainZh: reasons.some(Boolean) ? reasons : (payload.initialEvidence && payload.initialEvidence.reasonChainZh) || [],
+          outline: outlineText || (payload.initialEvidence && payload.initialEvidence.outline) || '',
+          reasonChainZh: outlineLines.length ? outlineLines : (payload.initialEvidence && payload.initialEvidence.reasonChainZh) || [],
           elapsed: elapsedStr,
           submittedAt: nowIso,
         });

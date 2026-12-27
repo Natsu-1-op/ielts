@@ -254,22 +254,27 @@ details.assignment:not([open]) .assignment-summary::after { content: "+"; }
   font-weight: 500;
   color: var(--text);
 }
-.reason-grid {
+.outline-box {
   display: grid;
   gap: var(--sp-2);
-  margin-top: var(--sp-3);
+  margin-top: var(--sp-2);
 }
-.reason-grid label {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  align-items: center;
+.outline-tools {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-2);
+}
+.outline-tpl-btn {
+  height: 28px;
+  padding: 0 10px;
   font-size: var(--fs-xs);
-  color: var(--text-2);
 }
-.reason-grid input {
-  height: 32px;
+#outline-input {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
   font-size: var(--fs-sm);
+  line-height: 1.55;
 }
 
 @media (max-width: 899px) {

@@ -21,14 +21,14 @@
   <link rel="stylesheet" href="../shared/ui/components.css?v=4">
   <link rel="stylesheet" href="../shared/ui/shell.css?v=6">
   <link rel="stylesheet" href="../ielts-writing/style.css?v=6">
-  <link rel="stylesheet" href="lesson.css?v=10">
+  <link rel="stylesheet" href="lesson.css?v=11">
   <script defer src="../shared/github-bank.js?v=4"></script>
   <script defer src="../shared/ui/icons.js?v=5"></script>
   <script defer src="../shared/ui/shell.js?v=7"></script>
   <script defer src="../ielts-writing/sync-core.js"></script>
   <script defer src="../ielts-writing/firebase-config.js"></script>
   <script defer src="../ielts-writing/cloud.js?v=2"></script>
-  <script defer src="lesson.js?v=10"></script>
+  <script defer src="lesson.js?v=11"></script>
 </head>
 <body data-shell-page="writing-class" data-shell-title="写作课堂" data-shell-base="../" data-shell-width="full">
   <div hidden aria-hidden="true">
@@ -43,7 +43,7 @@
       <div class="page-head-text">
         <div class="eyebrow">WRITING CLASS</div>
         <h1 class="page-title">写作课堂</h1>
-        <p class="page-desc">计时写作、四行中文理由链与逐条批注改稿</p>
+        <p class="page-desc">计时写作、写前提纲与逐条批注改稿</p>
       </div>
       <div class="page-actions">
         <span id="cloudStatus" class="cloud-state" role="status">正在连接…</span>
@@ -124,13 +124,14 @@
               <button type="button" id="timer-reset">重置</button>
             </div>
           </div>
-          <details class="reason-chain-panel" id="reason-chain-panel" open>
-            <summary>四行中文理由链</summary>
-            <div class="reason-grid">
-              <label><span>1. 立场</span><input type="text" id="rc-0" placeholder="一句话明确你的立场"></label>
-              <label><span>2. 核心理由</span><input type="text" id="rc-1" placeholder="最核心的一个理由"></label>
-              <label><span>3. 为什么成立</span><input type="text" id="rc-2" placeholder="因果链条：为什么这个理由成立"></label>
-              <label><span>4. 例子或结果</span><input type="text" id="rc-3" placeholder="具体日常例子或推演结果"></label>
+          <details class="reason-chain-panel" id="reason-chain-panel">
+            <summary>写前提纲（可选）</summary>
+            <div class="outline-box">
+              <div class="outline-tools">
+                <button type="button" class="outline-tpl-btn" id="outline-tpl-4">填入四步模板</button>
+                <button type="button" class="outline-tpl-btn" id="outline-clear">清空</button>
+              </div>
+              <textarea id="outline-input" rows="4" placeholder="随手列提纲、分段要点或关键数据（不填不影响交稿）"></textarea>
             </div>
           </details>
           <textarea id="draft" rows="11" maxlength="16000" lang="en" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" writingsuggestions="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" aria-describedby="count"></textarea>
